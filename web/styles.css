@@ -252,3 +252,13 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Burbujas que agrupan negocios cercanos */
+.burbuja {
+  display: grid; place-items: center; border-radius: 50%; color: #fff; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1rem;
+  background: radial-gradient(circle at 30% 30%, var(--amarillo), var(--naranja) 45%, var(--rosa));
+  border: 3px solid #fff; box-shadow: 0 4px 14px rgba(228, 0, 124, .45);
+  animation: caer-burbuja .45s cubic-bezier(.3, 1.6, .5, 1) both; transition: transform .15s;
+}
+.burbuja:hover { transform: scale(1.12); }
+@keyframes caer-burbuja { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }

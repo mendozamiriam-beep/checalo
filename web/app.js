@@ -41,7 +41,13 @@ const mapa = L.map("mapa", { zoomControl: true }).setView([19.39, -99.12], 11);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: "© OpenStreetMap · Datos de arranque: DENUE, INEGI",
 }).addTo(mapa);
-const capa = L.layerGroup().addTo(mapa);
+const capa = L.markerClusterGroup({
+  showCoverageOnHover: false, maxClusterRadius: 55, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 19,
+  iconCreateFunction: (c) => {
+    const n = c.getChildCount(), t = n < 10 ? 36 : n < 100 ? 44 : n < 500 ? 54 : 64;
+    return L.divIcon({ className: "", html: `<div class="burbuja" style="width:${t}px;height:${t}px">${n}</div>`, iconSize: [t, t] });
+  },
+}).addTo(mapa);
 const marcadores = new Map();
 let pinTemporal = null;
 
@@ -64,15 +70,16 @@ function visibles() {
 function pintarMapa() {
   capa.clearLayers(); marcadores.clear();
   // Varios negocios comparten coordenada (p. ej. la Central de Abasto): se separan un poco en espiral.
-  const repetidos = new Map();
+  const repetidos = new Map(), nuevos = [];
   for (const n of visibles()) {
     const clave = `${n.lat.toFixed(5)},${n.lon.toFixed(5)}`;
     const i = repetidos.get(clave) || 0; repetidos.set(clave, i + 1);
     const ang = i * 2.4, r = 0.00006 * Math.sqrt(i);
     const m = L.marker([n.lat + r * Math.sin(ang), n.lon + r * Math.cos(ang)], { icon: icono(n), title: n.nombre })
       .on("click", () => abrirFicha(n.id));
-    m.addTo(capa); marcadores.set(n.id, m);
+    nuevos.push(m); marcadores.set(n.id, m);
   }
+  capa.addLayers(nuevos);
 }
 
 mapa.on("click", (e) => {
@@ -256,7 +263,7 @@ function itemHtml(n) {
 }
 $("#panel").addEventListener("click", async (e) => {
   const it = e.target.closest(".item");
-  if (it) { const id = +it.dataset.id; abrirFicha(id); const n = estado.porId.get(id); if (n) mapa.setView([n.lat, n.lon], 17); return; }
+  if (it) { const id = +it.dataset.id; abrirFicha(id); const m = marcadores.get(id); if (m) capa.zoomToShowLayer(m, () => pulsar(id)); return; }
   const b = e.target.closest("[data-acc]"); if (!b) return;
   const acc = b.dataset.acc, id = +b.dataset.id || null;
   if (acc === "crear-dueno") dialogoCuenta("crear", "dueno");
