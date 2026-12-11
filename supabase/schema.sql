@@ -1,4 +1,4 @@
--- Marchante · esquema de la base de datos (Supabase Postgres)
+-- Barrio Estrella · esquema de la base de datos (Supabase Postgres)
 -- Dos roles: 'dueno' (publica su negocio y responde) y 'calificador' (califica, opina, sube fotos).
 -- Los calificadores también reciben reputación: tono de sus opiniones, frecuencia y credibilidad.
 
@@ -19,7 +19,7 @@ begin
   values (
     new.id,
     case when new.raw_user_meta_data->>'rol' = 'dueno' then 'dueno' else 'calificador' end,
-    coalesce(nullif(left(trim(new.raw_user_meta_data->>'nombre'), 40), ''), 'Marchante ' || left(new.id::text, 4))
+    coalesce(nullif(left(trim(new.raw_user_meta_data->>'nombre'), 40), ''), 'Vecino ' || left(new.id::text, 4))
   );
   return new;
 end $$;

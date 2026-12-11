@@ -1,4 +1,4 @@
-# Marchante
+# Barrio Estrella
 
 Calificador de pequeños negocios, sobre todo los que suelen estar en la informalidad: puestos callejeros, barberías, estéticas y otros servicios de barrio.
 La gente califica **qué tan bueno** es el servicio y **qué tan rápido** atienden, para que otros sepan qué esperar.
