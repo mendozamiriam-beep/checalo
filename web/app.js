@@ -38,7 +38,7 @@ const yo = () => estado.sesion?.user?.id || null;
 
 /* ───────── mapa ───────── */
 const mapa = L.map("mapa", { zoomControl: true }).setView([19.39, -99.12], 11);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: "© OpenStreetMap · Datos de arranque: DENUE, INEGI",
 }).addTo(mapa);
 const capa = L.layerGroup().addTo(mapa);
