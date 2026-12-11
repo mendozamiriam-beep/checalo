@@ -713,6 +713,13 @@ function dialogoComoFunciona() {
   abrirDialogo(`
     <div class="hero"><img class="checo chico" src="checo.svg" alt=""><h2>¿Cómo funciona Chécalo?</h2></div>
     <p class="lead">Chécalo es para los <b>pequeños negocios de tu barrio</b> —puestos callejeros, barberías, estéticas, lavanderías, bolerías— que casi nunca aparecen en las apps de reseñas.</p>
+    <div class="collage">
+      <img src="img/puesto-tacos.jpg" alt="Letreros de un puesto de tacos bajo un toldo rojo">
+      <img src="img/barberia.jpg" alt="Fachada de una barbería de barrio">
+      <img src="img/dulces.jpg" alt="Puesto de dulces típicos mexicanos">
+    </div>
+    <small class="credito">Pequeños negocios como estos. Fotos: Ali Alcántara y Alex Quezada (Pexels); «Dulces típicos de México», Mariana Muñiz,
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, Wikimedia Commons.</small>
     <ol class="pasos">
       <li><b>🔎 Encuentra</b> un negocio en el mapa: ya hay más de 31 mil de la Ciudad de México.</li>
       <li><b>⭐ Califica</b> qué tan bueno y qué tan rápido es; deja tu opinión y una foto.</li>

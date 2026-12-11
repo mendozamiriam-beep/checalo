@@ -23,3 +23,11 @@ Se quitan teléfono, correo, sitio web y razón social antes de cargarlos.
 - `scripts/` limpieza y carga de datos
 - `supabase/` esquema de la base de datos
 - `web/` página publicada en Vercel
+
+## Créditos de fotos
+
+- Puesto de tacos: Ali Alcántara, [Pexels](https://www.pexels.com/photo/signs-advertising-tacos-12203727/) (Licencia Pexels).
+- Barbería: Alex Quezada, [Pexels](https://www.pexels.com/photo/vintage-barbershop-front-in-aguascalientes-30488848/) (Licencia Pexels).
+- «Dulces típicos de México»: Mariana Muñiz, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dulces_t%C3%ADpicos_de_M%C3%A9xico.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (sin modificar).
+
+Los negocios marcados «(demo)» y sus opiniones son ficticios y solo sirven para mostrar cómo funciona la app.
