@@ -29,7 +29,7 @@ const estado = {
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 const estrellas = (n) => "★".repeat(Math.round(n || 0)) + "☆".repeat(5 - Math.round(n || 0));
-const fotoUrl = (p) => (p ? sb.storage.from("fotos").getPublicUrl(p).data.publicUrl : null);
+const fotoUrl = (p) => (p ? (/^https?:\/\//.test(p) ? p : sb.storage.from("fotos").getPublicUrl(p).data.publicUrl) : null);
 const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("ver");
@@ -196,6 +196,17 @@ function distancia(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+const FUNCIONES = [
+  ["🗺️", "Encuentra", "31 mil negocios de barrio", "mapa"],
+  ["⭐", "Califica", "qué tan bueno y qué tan rápido", "demo"],
+  ["📸", "Fotos", "sube fotos de tu visita", "demo"],
+  ["💬", "Réplica", "el dueño puede responder", "demo"],
+  ["👍", "¿Creíble?", "vota si una opinión es real", "demo"],
+  ["🏅", "Reputación", "conoce a quien califica", "rep"],
+  ["🏪", "Tu negocio", "publica horario y servicios", "registro"],
+  ["🔔", "Al instante", "avisos en tiempo real", "demo"],
+];
+const DEMO_NEGOCIO = "Tacos El Ejemplo (demo)", DEMO_CALIFICADOR = "00000000-0000-4000-a000-000000000002";
 const notaDe = (n) => (n.num_calificaciones ? (+n.calidad_prom + +n.rapidez_prom) / 2 : 0);
 const vacioMascota = (txt) => `<div class="cargando"><img class="checo" src="checo.svg" alt="">${txt}</div>`;
 
@@ -211,6 +222,10 @@ function pintarInicio() {
     if (estado.cerca) base = base.map((n) => ({ ...n, _dist: distancia(estado.cerca, n) })).sort((a, b) => a._dist - b._dist);
     else base = base.sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || (notaDe(b) - notaDe(a)));
     cuerpo = `
+      ${!estado.filtro && !estado.categoria && !estado.cerca ? `
+        <h3 class="seccion">✨ Lo que puedes hacer</h3>
+        <div class="funciones">${FUNCIONES.map(([e, ti, d, a]) => `<button class="funcion" data-acc="fn-${a}"><span>${e}</span><b>${ti}</b><small>${d}</small></button>`).join("")}</div>
+        <button class="btn rosa ancho" data-acc="fn-demo">👀 Ver un negocio de ejemplo</button>` : ""}
       ${!p ? `
         <div class="roles">
           <button class="rol-card dueno" data-acc="crear-dueno"><b>🏪 Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
@@ -238,7 +253,7 @@ function pintarInicio() {
       <div class="globo" id="globo"></div>
       <div>
         <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¡Chécalo antes de ir!"}</h2>
-        <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> es cada puesto, barbería o estética. Los dueños responden y los calificadores ganan reputación.</p>
+        <p>Para los <b>pequeños negocios de tu barrio</b>: puestos callejeros, barberías, estéticas, lavanderías y bolerías. Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> atienden.</p>
       </div>
     </div>
     <div class="contadores entrar">
@@ -321,6 +336,10 @@ $("#panel").addEventListener("click", async (e) => {
   if (acc === "registrar") dialogoNegocio();
   if (acc === "mi-rep") dialogoReputacion(yo());
   if (acc === "volver") pintarInicio();
+  if (acc === "fn-demo") abrirDemo();
+  if (acc === "fn-rep") dialogoReputacion(DEMO_CALIFICADOR);
+  if (acc === "fn-mapa") { $("#mapa").scrollIntoView({ behavior: "smooth" }); toast("Toca una burbuja para ver los negocios de esa zona"); }
+  if (acc === "fn-registro") { if (estado.perfil?.rol === "dueno") dialogoNegocio(); else dialogoCuenta("crear", "dueno"); }
   if (acc === "checo") hablarCheco();
   if (acc === "tab") { estado.pestana = b.dataset.tab; pintarInicio(); }
   if (acc === "calificar") dialogoCalificar(id);
@@ -361,6 +380,7 @@ async function abrirFicha(id) {
       <div class="barra-n"><i style="width:${(v || 0) * 20}%;background:${color}"></i></div></div>`;
   $("#panel-cuerpo").innerHTML = `
     <button class="btn fantasma chico" data-acc="volver" style="color:var(--rosa);margin-bottom:10px">← Volver</button>
+    ${/\(demo\)/.test(n.nombre) ? `<div class="aviso-demo">🧪 Negocio <b>ficticio</b> de demostración: así se ve Chécalo cuando los vecinos califican, el dueño responde y la comunidad vota.</div>` : ""}
     <div class="ficha-top entrar" style="--c:${k.c}">
       <h2>${k.e} ${esc(n.nombre)}</h2>
       <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
@@ -625,6 +645,68 @@ $("#panel").addEventListener("mouseover", (e) => {
   if (it && it.dataset.id !== estado.hover) { estado.hover = it.dataset.id; pulsar(+it.dataset.id); }
 });
 
+/* ───────── ¿Cómo funciona? ───────── */
+function dialogoComoFunciona() {
+  abrirDialogo(`
+    <div class="hero"><img class="checo chico" src="checo.svg" alt=""><h2>¿Cómo funciona Chécalo?</h2></div>
+    <p class="lead">Chécalo es para los <b>pequeños negocios de tu barrio</b> —puestos callejeros, barberías, estéticas, lavanderías, bolerías— que casi nunca aparecen en las apps de reseñas.</p>
+    <ol class="pasos">
+      <li><b>🔎 Encuentra</b> un negocio en el mapa: ya hay más de 31 mil de la Ciudad de México.</li>
+      <li><b>⭐ Califica</b> qué tan bueno y qué tan rápido es; deja tu opinión y una foto.</li>
+      <li><b>💬 El dueño responde</b> y la comunidad vota si cada opinión es creíble.</li>
+      <li><b>🏅 Gana reputación</b>: se ve si calificas bueno, neutro o malo y qué tan creíble eres.</li>
+    </ol>
+    <div class="fila"><button class="btn rosa" id="ver-demo">👀 Ver un negocio de ejemplo</button><button class="btn" id="cf-cuenta">Crear cuenta</button></div>`);
+  $("#ver-demo").onclick = () => { cerrarDialogo(); abrirDemo(); };
+  $("#cf-cuenta").onclick = () => dialogoCuenta("crear");
+}
+function abrirDemo() {
+  const n = estado.negocios.find((x) => x.nombre === DEMO_NEGOCIO);
+  if (!n) return toast("El ejemplo todavía no carga");
+  mapa.flyTo([n.lat, n.lon], 18, { duration: 1.2 });
+  mapa.once("moveend", () => { const m = marcadores.get(n.id); if (m) capa.zoomToShowLayer(m, () => pulsar(n.id)); });
+  abrirFicha(n.id);
+}
+$("#btn-ayuda").onclick = dialogoComoFunciona;
+
+/* ───────── Traducción automática ───────── */
+let traductorListo = null;
+function cargarTraductor() {
+  if (traductorListo) return traductorListo;
+  traductorListo = new Promise((ok, mal) => {
+    window.initTraductor = () => { new google.translate.TranslateElement({ pageLanguage: "es", autoDisplay: false }, "traductor"); ok(); };
+    const s = document.createElement("script");
+    s.src = "https://translate.google.com/translate_a/element.js?cb=initTraductor";
+    s.onerror = () => { traductorListo = null; mal(new Error("sin traductor")); };
+    document.head.appendChild(s);
+  });
+  return traductorListo;
+}
+async function traducir(lang) {
+  if (lang === "es") {
+    localStorage.removeItem("checalo_idioma");
+    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${location.hostname}`;
+    location.reload(); return;
+  }
+  toast("🌐 Traduciendo…");
+  try { await cargarTraductor(); } catch { return toast("No pude cargar el traductor"); }
+  for (let i = 0; i < 50; i++) {
+    const combo = document.querySelector(".goog-te-combo");
+    if (combo && combo.options.length > 1) {
+      combo.value = lang; combo.dispatchEvent(new Event("change"));
+      localStorage.setItem("checalo_idioma", lang); return;
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  toast("El traductor no respondió; intenta de nuevo");
+}
+$("#idioma").onchange = (e) => traducir(e.target.value);
+{
+  const guardado = localStorage.getItem("checalo_idioma");
+  if (guardado && guardado !== "es") { $("#idioma").value = guardado; cargarTraductor().catch(() => {}); }
+}
+
 /* ───────── Checo habla ───────── */
 function tipsDeCheco() {
   const cuenta = (campo) => {
@@ -684,5 +766,6 @@ sb.auth.onAuthStateChange((_ev, sesion) => {
   estado.vecinos = count || 0;
   await cargarNegocios();
   pintarInicio();
-  setTimeout(() => hablarCheco(true), 1800);
+  if (!localStorage.getItem("checalo_visto")) { localStorage.setItem("checalo_visto", "1"); setTimeout(dialogoComoFunciona, 900); }
+  else setTimeout(() => hablarCheco(true), 1800);
 })();

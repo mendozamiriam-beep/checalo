@@ -17,10 +17,23 @@
   <header class="barra">
     <a class="marca" href="./">
       <img src="icon.svg" alt="" width="40" height="40">
-      <span>Chécalo</span>
+      <span translate="no">Chécalo</span>
     </a>
     <div class="buscador">
       <input id="buscar" type="search" placeholder="Busca un puesto, colonia o servicio…" aria-label="Buscar">
+    </div>
+    <div class="herramientas">
+      <button class="btn blanco chico" id="btn-ayuda">❓<span class="txt-largo"> ¿Cómo funciona?</span></button>
+      <select id="idioma" class="idioma" aria-label="Idioma / Language" translate="no">
+        <option value="es">🌐 Español</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="pt">🇧🇷 Português</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="zh-CN">🇨🇳 中文</option>
+        <option value="ko">🇰🇷 한국어</option>
+      </select>
     </div>
     <div id="cuenta" class="cuenta"></div>
   </header>
@@ -41,6 +54,7 @@
     </aside>
   </main>
 
+  <div id="traductor" style="display:none"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <dialog id="dlg" class="dlg">
