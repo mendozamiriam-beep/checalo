@@ -249,7 +249,7 @@ function pintarInicio() {
     <div class="tabs">
       <button class="tab ${pest === "explorar" ? "activo" : ""}" data-acc="tab" data-tab="explorar">🗺️ Explorar</button>
       <button class="tab ${pest === "top" ? "activo" : ""}" data-acc="tab" data-tab="top">🏆 Top</button>
-      <button class="tab ${pest === "calif" ? "activo" : ""}" data-acc="tab" data-tab="calif">⭐ Calificadores</button>
+      <button class="tab ${pest === "calif" ? "activo" : ""}" data-acc="tab" data-tab="calif">⭐ Ranking</button>
     </div>
     ${cuerpo}`;
   animarContadores();

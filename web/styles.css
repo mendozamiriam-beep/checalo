@@ -344,3 +344,5 @@ html, body { overflow-x: hidden; }
   .roles { grid-template-columns: 1fr; }
   .medidores { grid-template-columns: 1fr 1fr; }
 }
+
+.tab { white-space: nowrap; font-size: .9rem; }
