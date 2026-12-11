@@ -481,3 +481,43 @@ body { background: var(--crema); }
   .chat-abrir { left: 10px; bottom: 10px; font-size: .95rem; }
   .chat-abrir img { width: 34px; height: 34px; }
 }
+
+/* ═════════ Vista más limpia ═════════ */
+.panel { background: var(--crema); }
+.hero { margin-bottom: 8px; }
+.hero h2 { font-size: 1.45rem; }
+.hero p { font-size: .92rem; margin-top: 4px; }
+.checo { width: 74px; }
+.contadores { gap: 6px; margin-bottom: 12px; }
+.contadores div, .contadores div:nth-child(1), .contadores div:nth-child(2), .contadores div:nth-child(3) {
+  background: #fff; color: var(--gris); box-shadow: inset 0 0 0 1.5px var(--rosa-claro); padding: 8px 4px;
+}
+.contadores b { color: var(--rosa); font-size: 1.35rem; }
+.contadores small { font-weight: 700; font-size: .78rem; }
+.funciones { gap: 6px; }
+.funcion { padding: 8px 4px; box-shadow: inset 0 0 0 1.5px var(--rosa-claro); }
+.funcion small { display: none; }
+.funcion .ico { width: 26px; height: 26px; }
+.funcion b { font-size: .85rem; }
+.roles { gap: 8px; margin: 10px 0; }
+.rol-card { padding: 10px 12px; }
+.rol-card b { font-size: 1rem; }
+.rol-card small { font-size: .8rem; }
+.seccion { font-size: 1.05rem; margin: 14px 0 6px; }
+.lista { background: #fff; border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--rosa-claro); overflow: hidden; }
+.lista .item { border-radius: 0; padding: 9px 12px; border-bottom: 1px solid #F7EADB; }
+.lista .item:last-child { border-bottom: 0; }
+.lista .item:hover { background: #FFF4F9; transform: none; }
+.item .bola { width: 34px; height: 34px; border-radius: 10px; }
+.item .bola .ico { width: 19px; height: 19px; }
+.item .txt b { font-weight: 700; font-size: .95rem; }
+.item .txt small { font-size: .8rem; }
+.item .nota { font-size: .9rem; color: var(--rosa); }
+.btn.mas { margin-top: 8px; color: var(--rosa); }
+.chips { padding: 8px 14px; border-bottom: 1px solid var(--borde); }
+.chip { padding: 6px 12px; font-size: .9rem; }
+.pin { width: 26px; height: 26px; border-width: 2px; }
+.pin .ico { width: 14px; height: 14px; }
+.leaflet-container { background: #F5F3EF; }
+.chat-abrir .chat-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--amarillo); }
+.chat-abrir .chat-ico .ico { width: 18px; height: 18px; color: var(--rosa); }

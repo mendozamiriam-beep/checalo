@@ -68,12 +68,20 @@ function toast(msg) {
 }
 function abrirDialogo(html) { $("#dlg-cuerpo").innerHTML = html; $("#dlg").showModal(); }
 function cerrarDialogo() { $("#dlg").close(); }
+const MINUS = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "con", "para", "por"]);
+function bonito(s) {
+  s = String(s ?? "");
+  const letras = s.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
+  if (!letras || letras !== letras.toUpperCase()) return s;
+  return s.toLowerCase().split(" ").map((w, i) => (i > 0 && MINUS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+}
 const yo = () => estado.sesion?.user?.id || null;
 
 /* ───────── mapa ───────── */
 const mapa = L.map("mapa", { zoomControl: true }).setView([19.39, -99.12], 11);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19, attribution: "© OpenStreetMap · Datos de arranque: DENUE, INEGI",
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  maxZoom: 20, subdomains: "abcd",
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a> · Negocios: DENUE, INEGI',
 }).addTo(mapa);
 const capa = L.markerClusterGroup({
   showCoverageOnHover: false, maxClusterRadius: 55, chunkedLoading: true, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 19,
@@ -139,7 +147,7 @@ $("#chips").addEventListener("click", (e) => {
   estado.categoria = b.dataset.cat || null; pintarChips(); pintarMapa(); if (!estado.abierto) pintarInicio();
 });
 $("#buscar").addEventListener("input", (e) => {
-  estado.filtro = e.target.value; estado.pestana = "explorar";
+  estado.filtro = e.target.value; estado.pestana = "explorar"; estado.mostrar = 30;
   clearTimeout(estado.tBuscar); estado.tBuscar = setTimeout(() => { pintarMapa(); estado.abierto = null; pintarInicio(); }, 300);
 });
 
@@ -255,7 +263,7 @@ function pintarInicio() {
     cuerpo = `
       ${!estado.filtro && !estado.categoria && !estado.cerca ? `
         <h3 class="seccion">Lo que puedes hacer</h3>
-        <div class="funciones">${FUNCIONES.map(([e, ti, d, a]) => `<button class="funcion" data-acc="fn-${a}"><span>${ico(e)}</span><b>${ti}</b><small>${d}</small></button>`).join("")}</div>
+        <div class="funciones">${FUNCIONES.map(([e, ti, d, a]) => `<button class="funcion" data-acc="fn-${a}" title="${d}"><span>${ico(e)}</span><b>${ti}</b><small>${d}</small></button>`).join("")}</div>
         <button class="btn rosa ancho" data-acc="fn-demo">${ico("lupa")} Ver un negocio de ejemplo</button>` : ""}
       ${!p ? `
         <div class="roles">
@@ -268,7 +276,8 @@ function pintarInicio() {
         <button class="btn turquesa" data-acc="registrar">+ Registrar mi negocio</button>` : ""}
       ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">${ico("medalla")} Ver mi reputación</button>` : ""}
       <h3 class="seccion">${ico(estado.cerca ? "pin" : estado.filtro || estado.categoria ? "lupa" : "pin")} ${estado.cerca ? "Lo más cerca de ti" : estado.filtro || estado.categoria ? "Resultados" : "Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${base.length.toLocaleString("es-MX")})</small></h3>
-      <ul class="lista">${base.slice(0, 60).map((n) => itemHtml(n)).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
+      <ul class="lista">${base.slice(0, estado.mostrar || 30).map((n) => itemHtml(n)).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>
+      ${base.length > (estado.mostrar || 30) ? `<button class="btn fantasma ancho mas" data-acc="mas">Ver más negocios</button>` : ""}`;
   } else if (pest === "top") {
     const top = estado.negocios.filter((n) => n.num_calificaciones > 0)
       .sort((a, b) => (notaDe(b) - notaDe(a)) || (b.num_calificaciones - a.num_calificaciones)).slice(0, 20);
@@ -284,7 +293,7 @@ function pintarInicio() {
       <div class="globo" id="globo"></div>
       <div>
         <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¡Chécalo antes de ir!"}</h2>
-        <p>Para los <b>pequeños negocios de tu barrio</b>: puestos callejeros, barberías, estéticas, lavanderías y bolerías. Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> atienden.</p>
+        <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> atienden los <b>pequeños negocios de tu barrio</b>: puestos, barberías, estéticas y más.</p>
       </div>
     </div>
     <div class="contadores entrar">
@@ -353,7 +362,7 @@ function itemHtml(n, rango) {
   const dist = n._dist != null ? `<span class="dist">${n._dist < 1000 ? Math.round(n._dist) + " m" : (n._dist / 1000).toFixed(1) + " km"}</span> · ` : "";
   return `<li class="item" data-id="${n.id}">
     <span class="bola" style="--c:${k.c}">${medalla}</span>
-    <span class="txt"><b>${esc(n.nombre)}</b><small>${dist}${esc(n.categoria)} · ${esc(n.colonia || n.municipio || "")}</small></span>
+    <span class="txt"><b>${esc(bonito(n.nombre))}</b><small>${dist}${esc(n.categoria)} · ${esc(n.colonia || n.municipio || "")}</small></span>
     <span class="nota">${n.num_calificaciones ? `★ ${notaDe(n).toFixed(1)}` : "Nuevo"}</span>
   </li>`;
 }
@@ -367,6 +376,7 @@ $("#panel").addEventListener("click", async (e) => {
   if (acc === "registrar") dialogoNegocio();
   if (acc === "mi-rep") dialogoReputacion(yo());
   if (acc === "volver") pintarInicio();
+  if (acc === "mas") { estado.mostrar = (estado.mostrar || 30) + 30; pintarInicio(); }
   if (acc === "fn-demo") abrirDemo();
   if (acc === "fn-rep") dialogoReputacion(DEMO_CALIFICADOR);
   if (acc === "fn-mapa") { $("#mapa").scrollIntoView({ behavior: "smooth" }); toast("Toca una burbuja para ver los negocios de esa zona"); }
@@ -413,7 +423,7 @@ async function abrirFicha(id) {
     <button class="btn fantasma chico" data-acc="volver" style="color:var(--rosa);margin-bottom:10px">← Volver</button>
     ${/\(demo\)/.test(n.nombre) ? `<div class="aviso-demo">🧪 Negocio <b>ficticio</b> de demostración: así se ve Chécalo cuando los vecinos califican, el dueño responde y la comunidad vota.</div>` : ""}
     <div class="ficha-top entrar" style="--c:${k.c}">
-      <h2>${ico(k.e)} ${esc(n.nombre)}</h2>
+      <h2>${ico(k.e)} ${esc(bonito(n.nombre))}</h2>
       <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
       <span class="pildora">${n.num_calificaciones} calificaci${n.num_calificaciones === 1 ? "ón" : "ones"}</span>
       ${n.tipo_establecimiento ? `<span class="pildora">${esc(n.tipo_establecimiento)}</span>` : ""}
@@ -499,7 +509,7 @@ async function dialogoCalificar(id) {
   const n = estado.porId.get(id);
   const { data: previa } = await sb.from("calificaciones").select("*").eq("negocio_id", id).eq("autor_id", yo()).maybeSingle();
   abrirDialogo(`
-    <h2 style="margin:0 0 4px;color:var(--rosa)">Califica a ${esc(n.nombre)}</h2>
+    <h2 style="margin:0 0 4px;color:var(--rosa)">Califica a ${esc(bonito(n.nombre))}</h2>
     <form class="form" id="f-calif">
       <label>¿Qué tan bueno es? ${selectorEstrellas("calidad", previa?.calidad || 0)}</label>
       <label>¿Qué tan rápido atienden? ${selectorEstrellas("rapidez", previa?.rapidez || 0)}</label>
@@ -652,7 +662,7 @@ $("#btn-sorpresa").onclick = (e) => {
   const lista = visibles(); if (!lista.length) return toast("No hay negocios con ese filtro");
   const n = lista[Math.floor(Math.random() * lista.length)];
   const b = e.currentTarget; b.classList.remove("girando"); void b.offsetWidth; b.classList.add("girando");
-  toast(`🎲 ¡Te tocó ${n.nombre}!`);
+  toast(`¡Te tocó ${bonito(n.nombre)}!`);
   mapa.flyTo([n.lat, n.lon], 18, { duration: 1.4 });
   mapa.once("moveend", () => { const m = marcadores.get(n.id); if (m) capa.zoomToShowLayer(m, () => pulsar(n.id)); });
   abrirFicha(n.id);
@@ -808,7 +818,7 @@ async function preguntarChecho(texto) {
     <div class="recos">${data.map((r) => `
       <button class="reco" data-reco="${r.id}">
         <span class="bola">${ico(cat(r.categoria).e)}</span>
-        <span class="txt"><b>${esc(r.nombre)}</b><small>${esc(r.colonia || r.municipio || "")}${r.distancia_m != null ? ` · ${r.distancia_m < 1000 ? Math.round(r.distancia_m) + " m" : (r.distancia_m / 1000).toFixed(1) + " km"}` : ""}</small></span>
+        <span class="txt"><b>${esc(bonito(r.nombre))}</b><small>${esc(r.colonia || r.municipio || "")}${r.distancia_m != null ? ` · ${r.distancia_m < 1000 ? Math.round(r.distancia_m) + " m" : (r.distancia_m / 1000).toFixed(1) + " km"}` : ""}</small></span>
         <span class="nota">${r.num_calificaciones ? `★ ${(+(e.orden === "rapidez" ? r.rapidez_prom : r.calidad_prom)).toFixed(1)}<small>${r.num_calificaciones} op.</small>` : "Nuevo"}</span>
       </button>`).join("")}</div>
     <small class="nota-chat">${calificados ? "Uso un promedio ajustado: un 5 de una sola opinión no le gana a un 4.7 de veinte." : "Todavía nadie los califica: ¡sé el primero!"}</small>`);
@@ -821,7 +831,7 @@ function abrirChat() {
   }
   $("#chat-input").focus();
 }
-$("#chat-abrir").innerHTML = `<img src="checo.svg" alt=""><span>Pregúntale a Checo</span>`;
+$("#chat-abrir").innerHTML = `<img src="checo.svg" alt=""><span class="chat-ico">${ico("chat")}</span><span>Pregúntale a Checo</span>`;
 $("#chat-abrir").onclick = abrirChat;
 $("#chat-cerrar").onclick = () => { $("#chat").hidden = true; $("#chat-abrir").hidden = false; };
 $("#chat-form").onsubmit = (e) => { e.preventDefault(); const v = $("#chat-input").value.trim(); if (!v) return; $("#chat-input").value = ""; preguntarChecho(v); };
