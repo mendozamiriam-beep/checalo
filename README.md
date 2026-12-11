@@ -3,7 +3,9 @@
 Calificador de pequeños negocios, sobre todo los que suelen estar en la informalidad: puestos callejeros, barberías, estéticas y otros servicios de barrio.
 La gente califica **qué tan bueno** es el servicio y **qué tan rápido** atienden, para que otros sepan qué esperar.
 
-Construido en **Supabase Builder Day** (10 de diciembre de 2026).
+**Página en vivo: https://barrio-estrella.vercel.app**
+
+Construido en **Supabase Builder Day** (10 de diciembre de 2026) con Supabase (base de datos, inicio de sesión, fotos y tiempo real) y Vercel.
 
 ## Dos tipos de usuario
 
