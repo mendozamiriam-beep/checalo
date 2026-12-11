@@ -1,0 +1,4 @@
+-- Datos de DEMOSTRACIÓN, ficticios y marcados «(demo)»: dos negocios inventados, un dueño y cuatro calificadores
+-- (sin contraseña: no pueden iniciar sesión). Sirven para mostrar calificaciones, réplica, votos y reputación.
+-- Nunca se inventan opiniones sobre negocios reales del DENUE.
+-- (Ver el contenido completo aplicado en Supabase como migración «datos_demo_ficticios».)
