@@ -1,0 +1,17 @@
+# Secretos
+.env
+.env.*
+!.env.example
+# Datos crudos y procesados (se quedan en local)
+data/
+*.dbf
+*.shp
+*.shx
+*.qix
+*.fix
+*.prj
+# Herramientas
+node_modules/
+.vercel/
+__pycache__/
+*.log
