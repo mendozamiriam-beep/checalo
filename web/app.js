@@ -1,0 +1,508 @@
+/* Marchante · calificador de puestos callejeros, barberías, estéticas y pequeños negocios */
+const cfg = window.MARCHANTE_CONFIG;
+const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+
+const CATS = {
+  "Comida callejera": { e: "🌮", c: "#FF6B00" },
+  "Barbería": { e: "💈", c: "#7B2CBF" },
+  "Estética": { e: "💅", c: "#E4007C" },
+  "Frutas y verduras": { e: "🥑", c: "#2BA84A" },
+  "Abarrotes": { e: "🛒", c: "#00A6A6" },
+  "Carnes y pescados": { e: "🍖", c: "#E63946" },
+  "Lácteos y huevo": { e: "🥚", c: "#C9A227" },
+  "Dulces y botanas": { e: "🍬", c: "#FF4FA3" },
+  "Bebidas": { e: "🥤", c: "#1E6FD9" },
+  "Reparaciones": { e: "🔧", c: "#6F625C" },
+  "Otro servicio": { e: "⭐", c: "#B86E00" },
+};
+const cat = (k) => CATS[k] || CATS["Otro servicio"];
+
+const estado = {
+  negocios: [], porId: new Map(), filtro: "", categoria: null,
+  sesion: null, perfil: null, abierto: null, eligiendoUbicacion: null,
+};
+
+/* ───────── utilidades ───────── */
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const estrellas = (n) => "★".repeat(Math.round(n || 0)) + "☆".repeat(5 - Math.round(n || 0));
+const fotoUrl = (p) => (p ? sb.storage.from("fotos").getPublicUrl(p).data.publicUrl : null);
+const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("ver");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("ver"), 3500);
+}
+function abrirDialogo(html) { $("#dlg-cuerpo").innerHTML = html; $("#dlg").showModal(); }
+function cerrarDialogo() { $("#dlg").close(); }
+const yo = () => estado.sesion?.user?.id || null;
+
+/* ───────── mapa ───────── */
+const mapa = L.map("mapa", { zoomControl: true }).setView([19.39, -99.12], 11);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "© OpenStreetMap · Datos de arranque: DENUE, INEGI",
+}).addTo(mapa);
+const capa = L.layerGroup().addTo(mapa);
+const marcadores = new Map();
+let pinTemporal = null;
+
+function icono(n) {
+  const k = cat(n.categoria);
+  const mio = yo() && n.dueno_id === yo() ? " mio" : "";
+  return L.divIcon({ className: "", html: `<div class="pin${mio}" style="--c:${k.c}"><span>${k.e}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
+}
+
+function visibles() {
+  const q = estado.filtro.trim().toLowerCase();
+  return estado.negocios.filter((n) => {
+    if (estado.categoria && n.categoria !== estado.categoria) return false;
+    if (!q) return true;
+    return [n.nombre, n.colonia, n.municipio, n.categoria, n.actividad, n.mercado, (n.servicios || []).join(" ")]
+      .some((v) => (v || "").toLowerCase().includes(q));
+  });
+}
+
+function pintarMapa() {
+  capa.clearLayers(); marcadores.clear();
+  // Varios negocios comparten coordenada (p. ej. la Central de Abasto): se separan un poco en espiral.
+  const repetidos = new Map();
+  for (const n of visibles()) {
+    const clave = `${n.lat.toFixed(5)},${n.lon.toFixed(5)}`;
+    const i = repetidos.get(clave) || 0; repetidos.set(clave, i + 1);
+    const ang = i * 2.4, r = 0.00006 * Math.sqrt(i);
+    const m = L.marker([n.lat + r * Math.sin(ang), n.lon + r * Math.cos(ang)], { icon: icono(n), title: n.nombre })
+      .on("click", () => abrirFicha(n.id));
+    m.addTo(capa); marcadores.set(n.id, m);
+  }
+}
+
+mapa.on("click", (e) => {
+  if (!estado.eligiendoUbicacion) return;
+  const { lat, lng } = e.latlng;
+  if (pinTemporal) pinTemporal.remove();
+  pinTemporal = L.marker([lat, lng]).addTo(mapa);
+  const cb = estado.eligiendoUbicacion; estado.eligiendoUbicacion = null;
+  cb(lat, lng);
+});
+
+/* ───────── chips ───────── */
+function pintarChips() {
+  const cuenta = {};
+  for (const n of estado.negocios) cuenta[n.categoria] = (cuenta[n.categoria] || 0) + 1;
+  const cats = Object.keys(CATS).filter((k) => cuenta[k]);
+  $("#chips").innerHTML =
+    `<button class="chip ${estado.categoria ? "" : "activo"}" data-cat="">Todo <span class="n">${estado.negocios.length}</span></button>` +
+    cats.map((k) => `<button class="chip ${estado.categoria === k ? "activo" : ""}" style="--c:${cat(k).c}" data-cat="${esc(k)}">${cat(k).e} ${esc(k)} <span class="n">${cuenta[k]}</span></button>`).join("");
+}
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  estado.categoria = b.dataset.cat || null; pintarChips(); pintarMapa(); if (!estado.abierto) pintarInicio();
+});
+$("#buscar").addEventListener("input", (e) => { estado.filtro = e.target.value; pintarMapa(); estado.abierto = null; pintarInicio(); });
+
+/* ───────── datos ───────── */
+async function cargarNegocios() {
+  const todos = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await sb.from("negocios_resumen").select("*").range(desde, desde + 999).order("id");
+    if (error) { toast("No pude leer los negocios: " + error.message); break; }
+    todos.push(...data);
+    if (data.length < 1000) break;
+  }
+  estado.negocios = todos; estado.porId = new Map(todos.map((n) => [n.id, n]));
+  pintarChips(); pintarMapa();
+}
+async function refrescarNegocio(id) {
+  const { data } = await sb.from("negocios_resumen").select("*").eq("id", id).maybeSingle();
+  if (!data) return;
+  const i = estado.negocios.findIndex((n) => n.id === id);
+  if (i >= 0) estado.negocios[i] = data; else estado.negocios.push(data);
+  estado.porId.set(id, data);
+}
+
+/* ───────── cuenta ───────── */
+async function cargarPerfil() {
+  estado.perfil = null;
+  if (yo()) {
+    const { data } = await sb.from("perfiles").select("*").eq("id", yo()).maybeSingle();
+    estado.perfil = data;
+  }
+  pintarCuenta();
+}
+function pintarCuenta() {
+  const p = estado.perfil;
+  $("#cuenta").innerHTML = p
+    ? `<span class="quien">${esc(p.nombre)}</span><span class="etiqueta-rol">${p.rol === "dueno" ? "Dueño" : "Calificador"}</span>
+       <button class="btn blanco chico" id="btn-salir">Salir</button>`
+    : `<button class="btn blanco" id="btn-entrar">Entrar</button>`;
+}
+$("#cuenta").addEventListener("click", async (e) => {
+  if (e.target.id === "btn-entrar") dialogoCuenta("entrar");
+  if (e.target.id === "btn-salir") { await sb.auth.signOut(); toast("Sesión cerrada"); }
+});
+
+function dialogoCuenta(modo, rol = "calificador") {
+  const crear = modo === "crear";
+  abrirDialogo(`
+    <h2 style="margin:0 0 6px;color:var(--rosa)">${crear ? "Crea tu cuenta" : "Entra a Marchante"}</h2>
+    <form class="form" id="f-cuenta">
+      ${crear ? `
+        <div class="roles" style="margin:4px 0">
+          <label class="rol-card dueno"><input type="radio" name="rol" value="dueno" ${rol === "dueno" ? "checked" : ""}> <b>Tengo un negocio</b><small>Publico mi puesto y respondo</small></label>
+          <label class="rol-card calif"><input type="radio" name="rol" value="calificador" ${rol !== "dueno" ? "checked" : ""}> <b>Quiero calificar</b><small>Opino, subo fotos, califico</small></label>
+        </div>
+        <label>Tu nombre o apodo <input name="nombre" required minlength="2" maxlength="40" placeholder="Ej. Doña Lupe"></label>` : ""}
+      <label>Correo <input name="correo" type="email" required autocomplete="email"></label>
+      <label>Contraseña <input name="clave" type="password" required minlength="6" autocomplete="${crear ? "new-password" : "current-password"}"></label>
+      <button class="btn rosa" type="submit">${crear ? "Crear cuenta" : "Entrar"}</button>
+      <p style="margin:0;text-align:center">${crear ? "¿Ya tienes cuenta?" : "¿Nuevo aquí?"}
+        <button type="button" class="btn fantasma chico" id="cambiar-modo">${crear ? "Entrar" : "Crear cuenta"}</button></p>
+    </form>`);
+  $("#cambiar-modo").onclick = () => dialogoCuenta(crear ? "entrar" : "crear", rol);
+  $("#f-cuenta").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const correo = f.get("correo"), clave = f.get("clave");
+    if (crear) {
+      const { data, error } = await sb.auth.signUp({ email: correo, password: clave, options: { data: { rol: f.get("rol"), nombre: f.get("nombre") } } });
+      if (error) return toast(error.message);
+      cerrarDialogo();
+      toast(data.session ? "¡Bienvenido a Marchante!" : "Revisa tu correo para confirmar la cuenta");
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
+      if (error) return toast("Correo o contraseña incorrectos");
+      cerrarDialogo(); toast("¡Hola de nuevo!");
+    }
+  };
+}
+
+/* ───────── panel de inicio ───────── */
+function pintarInicio() {
+  estado.abierto = null;
+  const p = estado.perfil;
+  const lista = visibles()
+    .sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || ((b.calidad_prom || 0) - (a.calidad_prom || 0)))
+    .slice(0, 60);
+  const mios = p?.rol === "dueno" ? estado.negocios.filter((n) => n.dueno_id === yo()) : [];
+  $("#panel-cuerpo").innerHTML = `
+    <div class="hola">
+      <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¿Qué tal el puesto de la esquina?"}</h2>
+      <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> es cada puesto, barbería o estética. Los dueños responden y los calificadores ganan reputación.</p>
+    </div>
+    ${!p ? `
+      <div class="roles">
+        <button class="rol-card dueno" data-acc="crear-dueno"><b>🏪 Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
+        <button class="rol-card calif" data-acc="crear-calif"><b>⭐ Quiero calificar</b><small>Opina, sube fotos y gana reputación</small></button>
+      </div>` : ""}
+    ${p?.rol === "dueno" ? `
+      <h3 class="seccion">🏪 Mis negocios</h3>
+      ${mios.length ? `<ul class="lista">${mios.map(itemHtml).join("")}</ul>` : `<p class="vacio">Aún no tienes negocios. Registra el tuyo o búscalo en el mapa y reclámalo.</p>`}
+      <button class="btn turquesa" data-acc="registrar">+ Registrar mi negocio</button>` : ""}
+    ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">⭐ Ver mi reputación</button>` : ""}
+    <h3 class="seccion">📍 ${estado.filtro || estado.categoria ? "Resultados" : "Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${visibles().length})</small></h3>
+    <ul class="lista">${lista.map(itemHtml).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
+}
+function itemHtml(n) {
+  const k = cat(n.categoria);
+  return `<li class="item" data-id="${n.id}">
+    <span class="bola" style="--c:${k.c}">${k.e}</span>
+    <span class="txt"><b>${esc(n.nombre)}</b><small>${esc(n.categoria)} · ${esc(n.colonia || n.municipio || "")}</small></span>
+    <span class="nota">${n.num_calificaciones ? `★ ${((+n.calidad_prom + +n.rapidez_prom) / 2).toFixed(1)}` : "Nuevo"}</span>
+  </li>`;
+}
+$("#panel").addEventListener("click", async (e) => {
+  const it = e.target.closest(".item");
+  if (it) { const id = +it.dataset.id; abrirFicha(id); const n = estado.porId.get(id); if (n) mapa.setView([n.lat, n.lon], 17); return; }
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  const acc = b.dataset.acc, id = +b.dataset.id || null;
+  if (acc === "crear-dueno") dialogoCuenta("crear", "dueno");
+  if (acc === "crear-calif") dialogoCuenta("crear", "calificador");
+  if (acc === "registrar") dialogoNegocio();
+  if (acc === "mi-rep") dialogoReputacion(yo());
+  if (acc === "volver") pintarInicio();
+  if (acc === "calificar") dialogoCalificar(id);
+  if (acc === "editar") dialogoNegocio(estado.porId.get(id));
+  if (acc === "reclamar") reclamar(id);
+  if (acc === "rep") dialogoReputacion(b.dataset.autor);
+  if (acc === "votar") votar(id, b.dataset.v === "1", b.classList.contains("activo"));
+  if (acc === "replicar") dialogoReplica(id, b.dataset.texto || "");
+  if (acc === "como-llegar") { const n = estado.porId.get(id); window.open(`https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lon}`, "_blank"); }
+});
+
+/* ───────── ficha del negocio ───────── */
+async function abrirFicha(id) {
+  estado.abierto = id;
+  const n = estado.porId.get(id); if (!n) return;
+  const k = cat(n.categoria);
+  const { data: ops } = await sb.from("opiniones").select("*").eq("negocio_id", id).order("creado", { ascending: false });
+  const autores = [...new Set((ops || []).map((o) => o.autor_id))];
+  const reps = new Map();
+  if (autores.length) {
+    const { data } = await sb.from("reputacion").select("*").in("id", autores);
+    (data || []).forEach((r) => reps.set(r.id, r));
+  }
+  let misVotos = new Map();
+  if (yo() && ops?.length) {
+    const { data } = await sb.from("votos").select("calificacion_id,creible").eq("votante_id", yo()).in("calificacion_id", ops.map((o) => o.id));
+    misVotos = new Map((data || []).map((v) => [v.calificacion_id, v.creible]));
+  }
+  if (estado.abierto !== id) return;
+  const p = estado.perfil;
+  const soyDueno = yo() && n.dueno_id === yo();
+  const yaCalifique = (ops || []).some((o) => o.autor_id === yo());
+  const medidor = (et, v, color) => `
+    <div class="medidor"><div class="et">${et}</div>
+      <div class="val" style="color:${color}">${v ? (+v).toFixed(1) : "—"}<small style="font-size:1rem;color:var(--gris)"> /5</small></div>
+      <div class="barra-n"><i style="width:${(v || 0) * 20}%;background:${color}"></i></div></div>`;
+  $("#panel-cuerpo").innerHTML = `
+    <button class="btn fantasma chico" data-acc="volver" style="color:var(--rosa);margin-bottom:10px">← Volver</button>
+    <div class="ficha-top" style="--c:${k.c}">
+      <h2>${k.e} ${esc(n.nombre)}</h2>
+      <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
+      <span class="pildora">${n.num_calificaciones} calificaci${n.num_calificaciones === 1 ? "ón" : "ones"}</span>
+      ${n.tipo_establecimiento ? `<span class="pildora">${esc(n.tipo_establecimiento)}</span>` : ""}
+      ${n.dueno_id ? `<span class="pildora">✔ Dueño verificado en Marchante</span>` : `<span class="pildora">Dato de arranque DENUE</span>`}
+    </div>
+    ${n.foto_path ? `<img src="${esc(fotoUrl(n.foto_path))}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px;max-height:220px;object-fit:cover">` : ""}
+    <div class="medidores">${medidor("¿Qué tan bueno?", n.calidad_prom, "var(--rosa)")}${medidor("¿Qué tan rápido?", n.rapidez_prom, "var(--turquesa)")}</div>
+    <div class="fila">
+      ${p?.rol === "calificador" && !soyDueno ? `<button class="btn rosa" data-acc="calificar" data-id="${id}">${yaCalifique ? "✏️ Cambiar mi calificación" : "⭐ Calificar"}</button>` : ""}
+      ${!p ? `<button class="btn rosa" data-acc="crear-calif">⭐ Crea tu cuenta para calificar</button>` : ""}
+      ${soyDueno ? `<button class="btn turquesa" data-acc="editar" data-id="${id}">✏️ Editar mi negocio</button>` : ""}
+      ${p?.rol === "dueno" && !n.dueno_id ? `<button class="btn turquesa" data-acc="reclamar" data-id="${id}">🏪 Es mi negocio</button>` : ""}
+      <button class="btn" data-acc="como-llegar" data-id="${id}">🧭 Cómo llegar</button>
+    </div>
+    <h3 class="seccion">📋 Información</h3>
+    <div class="info">
+      ${n.horario ? `<p>🕒 <b>Horario:</b> ${esc(n.horario)}</p>` : ""}
+      ${n.descripcion ? `<p>${esc(n.descripcion)}</p>` : ""}
+      ${n.servicios?.length ? `<div class="servicios">${n.servicios.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+      ${n.actividad ? `<p style="color:var(--gris)">${esc(n.actividad)}</p>` : ""}
+      <p>📍 ${esc([n.direccion, n.colonia, n.municipio].filter(Boolean).join(", "))}</p>
+    </div>
+    <h3 class="seccion">💬 Opiniones</h3>
+    ${(ops || []).map((o) => opinionHtml(o, reps.get(o.autor_id), misVotos.get(o.id), soyDueno, n)).join("") || `<p class="vacio">Nadie ha calificado este negocio. ¡Sé el primero!</p>`}`;
+}
+
+function selloReputacion(r) {
+  if (!r || r.votos_creible + r.votos_no_creible === 0) return `<span class="sello" style="background:var(--crema)">Sin votos aún</span>`;
+  const pct = r.credibilidad_pct;
+  const [bg, txt] = pct >= 70 ? ["var(--verde)", "Muy creíble"] : pct >= 40 ? ["var(--amarillo)", "Creíble a medias"] : ["var(--rojo)", "Poco creíble"];
+  return `<span class="sello" style="background:${bg};color:${pct >= 40 && pct < 70 ? "var(--tinta)" : "#fff"}">${txt} · ${pct}%</span>`;
+}
+
+function opinionHtml(o, rep, miVoto, soyDueno, n) {
+  const puedoVotar = yo() && o.autor_id !== yo() && n.dueno_id !== yo();
+  return `<div class="opinion">
+    <div class="cab">
+      <div><button class="autor" data-acc="rep" data-autor="${o.autor_id}">${esc(o.autor_nombre)}</button>${selloReputacion(rep)}</div>
+      <small style="color:var(--gris)">${fecha(o.creado)}</small>
+    </div>
+    <div style="margin-top:6px">Bueno <span class="estrellas">${estrellas(o.calidad)}</span> · Rápido <span class="estrellas">${estrellas(o.rapidez)}</span></div>
+    ${o.opinion ? `<p style="margin:6px 0 0">${esc(o.opinion)}</p>` : ""}
+    ${o.foto_path ? `<img src="${esc(fotoUrl(o.foto_path))}" alt="Foto de ${esc(o.autor_nombre)}" loading="lazy">` : ""}
+    <div class="votos">
+      <small style="color:var(--gris)">¿Te parece creíble?</small>
+      <button class="voto si ${miVoto === true ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="1" ${puedoVotar ? "" : "disabled"}>👍 ${o.votos_creible}</button>
+      <button class="voto no ${miVoto === false ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="0" ${puedoVotar ? "" : "disabled"}>👎 ${o.votos_no_creible}</button>
+    </div>
+    ${o.replica ? `<div class="replica"><b>Respuesta del dueño:</b> ${esc(o.replica)}</div>` : ""}
+    ${soyDueno ? `<button class="btn turquesa chico" style="margin-top:8px" data-acc="replicar" data-id="${o.id}" data-texto="${esc(o.replica || "")}">${o.replica ? "Editar respuesta" : "💬 Responder (derecho de réplica)"}</button>` : ""}
+  </div>`;
+}
+
+/* ───────── acciones ───────── */
+async function subirFoto(archivo) {
+  if (!archivo || !archivo.size) return null;
+  if (archivo.size > 5 * 1024 * 1024) { toast("La foto debe pesar menos de 5 MB"); return undefined; }
+  const ext = (archivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const ruta = `${yo()}/${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from("fotos").upload(ruta, archivo, { contentType: archivo.type });
+  if (error) { toast("No se pudo subir la foto: " + error.message); return undefined; }
+  return ruta;
+}
+
+function selectorEstrellas(nombre, valor) {
+  return `<div class="selector-estrellas" data-nombre="${nombre}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-v="${i}" class="${i <= valor ? "on" : ""}" aria-label="${i} estrellas">★</button>`).join("")}
+    <input type="hidden" name="${nombre}" value="${valor || ""}"></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".selector-estrellas button"); if (!b) return;
+  const cont = b.parentElement, v = +b.dataset.v;
+  cont.querySelectorAll("button").forEach((x) => x.classList.toggle("on", +x.dataset.v <= v));
+  cont.querySelector("input").value = v;
+});
+
+async function dialogoCalificar(id) {
+  const n = estado.porId.get(id);
+  const { data: previa } = await sb.from("calificaciones").select("*").eq("negocio_id", id).eq("autor_id", yo()).maybeSingle();
+  abrirDialogo(`
+    <h2 style="margin:0 0 4px;color:var(--rosa)">Califica a ${esc(n.nombre)}</h2>
+    <form class="form" id="f-calif">
+      <label>¿Qué tan bueno es? ${selectorEstrellas("calidad", previa?.calidad || 0)}</label>
+      <label>¿Qué tan rápido atienden? ${selectorEstrellas("rapidez", previa?.rapidez || 0)}</label>
+      <label>Tu opinión <textarea name="opinion" rows="3" maxlength="1000" placeholder="¿Qué pediste? ¿Cómo te atendieron?">${esc(previa?.opinion || "")}</textarea></label>
+      <label>Foto (opcional) <input name="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <button class="btn rosa" type="submit">Publicar calificación</button>
+    </form>`);
+  $("#f-calif").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const calidad = +f.get("calidad"), rapidez = +f.get("rapidez");
+    if (!calidad || !rapidez) return toast("Elige las estrellas de calidad y de rapidez");
+    const foto = await subirFoto(f.get("foto")); if (foto === undefined) return;
+    const fila = { negocio_id: id, autor_id: yo(), calidad, rapidez, opinion: f.get("opinion") || null };
+    if (foto) fila.foto_path = foto;
+    const { error } = await sb.from("calificaciones").upsert(fila, { onConflict: "negocio_id,autor_id" });
+    if (error) return toast("No se pudo guardar: " + error.message);
+    cerrarDialogo(); toast("¡Gracias! Tu calificación ya se ve en el mapa");
+    await refrescarNegocio(id); abrirFicha(id);
+  };
+}
+
+function dialogoNegocio(n = null, coords = null) {
+  const lat = coords?.lat ?? n?.lat ?? mapa.getCenter().lat, lon = coords?.lon ?? n?.lon ?? mapa.getCenter().lng;
+  const opciones = Object.keys(CATS).map((k) => `<option ${n?.categoria === k ? "selected" : ""}>${esc(k)}</option>`).join("");
+  abrirDialogo(`
+    <h2 style="margin:0 0 4px;color:var(--turquesa)">${n ? "Edita tu negocio" : "Registra tu negocio"}</h2>
+    <form class="form" id="f-neg">
+      <label>Nombre del negocio <input name="nombre" required minlength="2" maxlength="120" value="${esc(n?.nombre || "")}" placeholder="Ej. Tacos El Güero"></label>
+      <label>Tipo <select name="categoria">${opciones}</select></label>
+      <label>Servicios (separados por coma) <input name="servicios" value="${esc((n?.servicios || []).join(", "))}" placeholder="Corte, barba, tinte"></label>
+      <label>Horario habitual <input name="horario" maxlength="200" value="${esc(n?.horario || "")}" placeholder="Lunes a sábado, 8:00 a 15:00"></label>
+      <label>Descripción <textarea name="descripcion" rows="3" maxlength="1000" placeholder="¿Qué te hace especial?">${esc(n?.descripcion || "")}</textarea></label>
+      <label>Foto del negocio (opcional) <input name="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="nota-mapa" id="ubic">📍 Ubicación: ${lat.toFixed(5)}, ${lon.toFixed(5)}</div>
+      <div class="fila">
+        <button type="button" class="btn chico" id="mi-ubic">📡 Usar mi ubicación</button>
+        <button type="button" class="btn chico" id="en-mapa">🗺️ Elegir en el mapa</button>
+      </div>
+      <input type="hidden" name="lat" value="${lat}"><input type="hidden" name="lon" value="${lon}">
+      <button class="btn turquesa" type="submit">${n ? "Guardar cambios" : "Publicar mi negocio"}</button>
+    </form>`);
+  const ponerUbic = (la, lo) => {
+    $("#f-neg [name=lat]").value = la; $("#f-neg [name=lon]").value = lo;
+    $("#ubic").textContent = `📍 Ubicación: ${(+la).toFixed(5)}, ${(+lo).toFixed(5)}`;
+  };
+  $("#mi-ubic").onclick = () => navigator.geolocation?.getCurrentPosition(
+    (p) => { ponerUbic(p.coords.latitude, p.coords.longitude); mapa.setView([p.coords.latitude, p.coords.longitude], 17); },
+    () => toast("No pude leer tu ubicación; elígela en el mapa"));
+  $("#en-mapa").onclick = () => {
+    const borrador = Object.fromEntries(new FormData($("#f-neg")));
+    cerrarDialogo(); toast("Toca el mapa donde está tu negocio");
+    estado.eligiendoUbicacion = (la, lo) => {
+      dialogoNegocio({ ...(n || {}), ...borrador, servicios: (borrador.servicios || "").split(",").map((s) => s.trim()).filter(Boolean) }, { lat: la, lon: lo });
+    };
+  };
+  $("#f-neg").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const foto = await subirFoto(f.get("foto")); if (foto === undefined) return;
+    const fila = {
+      nombre: f.get("nombre"), categoria: f.get("categoria"),
+      servicios: (f.get("servicios") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 20),
+      horario: f.get("horario") || null, descripcion: f.get("descripcion") || null,
+      lat: +f.get("lat"), lon: +f.get("lon"),
+    };
+    if (foto) fila.foto_path = foto;
+    let res;
+    if (n?.id) res = await sb.from("negocios").update(fila).eq("id", n.id).select("id").single();
+    else res = await sb.from("negocios").insert({ ...fila, dueno_id: yo(), fuente: "registro" }).select("id").single();
+    if (res.error) return toast("No se pudo guardar: " + res.error.message);
+    if (pinTemporal) { pinTemporal.remove(); pinTemporal = null; }
+    cerrarDialogo(); toast(n?.id ? "Cambios guardados" : "¡Tu negocio ya está en el mapa!");
+    await refrescarNegocio(res.data.id); pintarChips(); pintarMapa(); abrirFicha(res.data.id);
+    mapa.setView([fila.lat, fila.lon], 17);
+  };
+}
+
+async function reclamar(id) {
+  const { error } = await sb.from("negocios").update({ dueno_id: yo() }).eq("id", id).is("dueno_id", null);
+  if (error) return toast("No se pudo: " + error.message);
+  await refrescarNegocio(id); pintarMapa(); toast("¡Listo! Ahora completa horario, servicios y descripción");
+  dialogoNegocio(estado.porId.get(id));
+}
+
+async function votar(calificacionId, creible, yaActivo) {
+  const q = yaActivo
+    ? sb.from("votos").delete().eq("calificacion_id", calificacionId).eq("votante_id", yo())
+    : sb.from("votos").upsert({ calificacion_id: calificacionId, votante_id: yo(), creible }, { onConflict: "calificacion_id,votante_id" });
+  const { error } = await q;
+  if (error) return toast("No se pudo votar: " + error.message);
+  if (estado.abierto) abrirFicha(estado.abierto);
+}
+
+function dialogoReplica(calificacionId, texto) {
+  abrirDialogo(`
+    <h2 style="margin:0 0 4px;color:var(--turquesa)">Tu respuesta</h2>
+    <p style="margin:0 0 10px;color:var(--gris)">Tienes derecho de réplica: explica tu versión con respeto.</p>
+    <form class="form" id="f-rep">
+      <textarea name="texto" rows="4" maxlength="1000" required>${esc(texto)}</textarea>
+      <button class="btn turquesa" type="submit">Publicar respuesta</button>
+    </form>`);
+  $("#f-rep").onsubmit = async (e) => {
+    e.preventDefault();
+    const t = new FormData(e.target).get("texto");
+    const { error } = await sb.from("replicas").upsert({ calificacion_id: calificacionId, dueno_id: yo(), texto: t }, { onConflict: "calificacion_id" });
+    if (error) return toast("No se pudo publicar: " + error.message);
+    cerrarDialogo(); toast("Respuesta publicada"); if (estado.abierto) abrirFicha(estado.abierto);
+  };
+}
+
+async function dialogoReputacion(id) {
+  const { data: r } = await sb.from("reputacion").select("*").eq("id", id).maybeSingle();
+  if (!r) return toast("No encontré ese perfil");
+  const n = r.num_calificaciones;
+  const pct = (x) => (n ? Math.round((100 * x) / n) : 0);
+  const tono = !n ? "Aún no califica" : r.buenas / n >= 0.7 ? "😊 Casi siempre da buenas calificaciones" : r.malas / n >= 0.5 ? "😤 Muy exigente: suele calificar bajo" : "⚖️ Equilibrado: da buenas y malas";
+  const frec = r.ultimos_30_dias >= 8 ? "🔥 Califica muy seguido" : r.ultimos_30_dias >= 2 ? "📅 Califica seguido" : n ? "🐢 Califica de vez en cuando" : "—";
+  const votos = r.votos_creible + r.votos_no_creible;
+  abrirDialogo(`
+    <div class="rep-top">
+      <h2>${esc(r.nombre)}</h2>
+      <div>${r.rol === "dueno" ? "Dueño de negocio" : "Calificador"} · en Marchante desde ${fecha(r.miembro_desde)}</div>
+    </div>
+    <div class="cifras">
+      <div class="cifra"><b>${n}</b><small>calificaciones</small></div>
+      <div class="cifra"><b>${r.ultimos_30_dias}</b><small>últimos 30 días</small></div>
+      <div class="cifra"><b>${r.credibilidad_pct ?? "—"}${r.credibilidad_pct != null ? "%" : ""}</b><small>credibilidad</small></div>
+    </div>
+    <h3 class="seccion" style="margin-top:0">Tono de sus calificaciones</h3>
+    <div class="tono">
+      <i style="width:${pct(r.buenas)}%;background:var(--verde)"></i>
+      <i style="width:${pct(r.neutras)}%;background:var(--amarillo)"></i>
+      <i style="width:${pct(r.malas)}%;background:var(--rojo)"></i>
+    </div>
+    <div class="leyenda">
+      <span style="--c:var(--verde)">Buenas ${r.buenas}</span>
+      <span style="--c:var(--amarillo)">Neutras ${r.neutras}</span>
+      <span style="--c:var(--rojo)">Malas ${r.malas}</span>
+    </div>
+    <p><b>${tono}</b><br>${frec}</p>
+    <p>${votos ? `De <b>${votos}</b> votos de otros usuarios, <b>${r.votos_creible}</b> dicen que sus opiniones son creíbles y <b>${r.votos_no_creible}</b> que son poco creíbles.` : "Todavía nadie ha votado si sus opiniones son creíbles."}</p>`);
+}
+
+/* ───────── tiempo real ───────── */
+sb.channel("cambios")
+  .on("postgres_changes", { event: "*", schema: "public", table: "calificaciones" }, async (p) => {
+    const id = p.new?.negocio_id || p.old?.negocio_id; if (!id) return;
+    await refrescarNegocio(id);
+    const n = estado.porId.get(id);
+    if (p.eventType === "INSERT" && n && n.dueno_id && n.dueno_id === yo()) toast(`🔔 ¡Nueva calificación para ${n.nombre}!`);
+    if (estado.abierto === id) abrirFicha(id); else if (!estado.abierto) pintarInicio();
+  })
+  .on("postgres_changes", { event: "*", schema: "public", table: "replicas" }, () => { if (estado.abierto) abrirFicha(estado.abierto); })
+  .on("postgres_changes", { event: "*", schema: "public", table: "votos" }, () => { if (estado.abierto) abrirFicha(estado.abierto); })
+  .subscribe();
+
+/* ───────── arranque ───────── */
+sb.auth.onAuthStateChange((_ev, sesion) => {
+  estado.sesion = sesion;
+  setTimeout(async () => { await cargarPerfil(); pintarMapa(); estado.abierto ? abrirFicha(estado.abierto) : pintarInicio(); }, 0);
+});
+(async () => {
+  const { data } = await sb.auth.getSession();
+  estado.sesion = data.session;
+  await cargarPerfil();
+  await cargarNegocios();
+  pintarInicio();
+})();
