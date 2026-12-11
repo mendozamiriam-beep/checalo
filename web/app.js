@@ -1,5 +1,5 @@
-/* Barrio Estrella · calificador de puestos callejeros, barberías, estéticas y pequeños negocios */
-const cfg = window.BARRIO_CONFIG;
+/* Chécalo · calificador de puestos callejeros, barberías, estéticas y pequeños negocios */
+const cfg = window.CHECALO_CONFIG;
 const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
 const CATS = {
@@ -143,7 +143,7 @@ $("#cuenta").addEventListener("click", async (e) => {
 function dialogoCuenta(modo, rol = "calificador") {
   const crear = modo === "crear";
   abrirDialogo(`
-    <h2 style="margin:0 0 6px;color:var(--rosa)">${crear ? "Crea tu cuenta" : "Entra a Barrio Estrella"}</h2>
+    <h2 style="margin:0 0 6px;color:var(--rosa)">${crear ? "Crea tu cuenta" : "Entra a Chécalo"}</h2>
     <form class="form" id="f-cuenta">
       ${crear ? `
         <div class="roles" style="margin:4px 0">
@@ -166,7 +166,7 @@ function dialogoCuenta(modo, rol = "calificador") {
       const { data, error } = await sb.auth.signUp({ email: correo, password: clave, options: { data: { rol: f.get("rol"), nombre: f.get("nombre") } } });
       if (error) return toast(error.message);
       cerrarDialogo();
-      toast(data.session ? "¡Bienvenido a Barrio Estrella!" : "Revisa tu correo para confirmar la cuenta");
+      toast(data.session ? "¡Bienvenido a Chécalo!" : "Revisa tu correo para confirmar la cuenta");
     } else {
       const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
       if (error) return toast("Correo o contraseña incorrectos");
@@ -260,7 +260,7 @@ async function abrirFicha(id) {
       <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
       <span class="pildora">${n.num_calificaciones} calificaci${n.num_calificaciones === 1 ? "ón" : "ones"}</span>
       ${n.tipo_establecimiento ? `<span class="pildora">${esc(n.tipo_establecimiento)}</span>` : ""}
-      ${n.dueno_id ? `<span class="pildora">✔ Dueño verificado en Barrio Estrella</span>` : `<span class="pildora">Dato de arranque DENUE</span>`}
+      ${n.dueno_id ? `<span class="pildora">✔ Dueño verificado en Chécalo</span>` : `<span class="pildora">Dato de arranque DENUE</span>`}
     </div>
     ${n.foto_path ? `<img src="${esc(fotoUrl(n.foto_path))}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px;max-height:220px;object-fit:cover">` : ""}
     <div class="medidores">${medidor("¿Qué tan bueno?", n.calidad_prom, "var(--rosa)")}${medidor("¿Qué tan rápido?", n.rapidez_prom, "var(--turquesa)")}</div>
@@ -459,7 +459,7 @@ async function dialogoReputacion(id) {
   abrirDialogo(`
     <div class="rep-top">
       <h2>${esc(r.nombre)}</h2>
-      <div>${r.rol === "dueno" ? "Dueño de negocio" : "Calificador"} · en Barrio Estrella desde ${fecha(r.miembro_desde)}</div>
+      <div>${r.rol === "dueno" ? "Dueño de negocio" : "Calificador"} · en Chécalo desde ${fecha(r.miembro_desde)}</div>
     </div>
     <div class="cifras">
       <div class="cifra"><b>${n}</b><small>calificaciones</small></div>

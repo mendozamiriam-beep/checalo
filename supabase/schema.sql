@@ -1,4 +1,4 @@
--- Barrio Estrella · esquema de la base de datos (Supabase Postgres)
+-- Chécalo · esquema de la base de datos (Supabase Postgres)
 -- Dos roles: 'dueno' (publica su negocio y responde) y 'calificador' (califica, opina, sube fotos).
 -- Los calificadores también reciben reputación: tono de sus opiniones, frecuencia y credibilidad.
 
