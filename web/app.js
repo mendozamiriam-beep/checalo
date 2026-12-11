@@ -79,10 +79,32 @@ const yo = () => estado.sesion?.user?.id || null;
 
 /* ───────── mapa ───────── */
 const mapa = L.map("mapa", { zoomControl: true }).setView([19.39, -99.12], 11);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Negocios: DENUE, INEGI',
-}).addTo(mapa);
+// Mapas de fondo sin llave, en orden de preferencia; si uno no carga, se pasa solo al siguiente.
+const MAPAS = [
+  {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    etiquetas: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    opts: { maxNativeZoom: 16, maxZoom: 19, attribution: "Mapa: Esri, HERE, Garmin, © OpenStreetMap · Negocios: DENUE, INEGI" },
+  },
+  { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", opts: { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Negocios: DENUE, INEGI' } },
+  { url: "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", opts: { maxZoom: 19, subdomains: "abc", attribution: "© OpenStreetMap, HOT · Negocios: DENUE, INEGI" } },
+];
+let capaFondo = null, capaEtiquetas = null, mapaActual = -1;
+function ponerMapa(i) {
+  if (i >= MAPAS.length) return;
+  if (capaFondo) mapa.removeLayer(capaFondo);
+  if (capaEtiquetas) { mapa.removeLayer(capaEtiquetas); capaEtiquetas = null; }
+  mapaActual = i;
+  const m = MAPAS[i];
+  let cargados = 0, fallidos = 0;
+  capaFondo = L.tileLayer(m.url, m.opts)
+    .on("tileload", () => cargados++)
+    .on("tileerror", () => { fallidos++; if (!cargados && fallidos >= 4 && mapaActual === i) ponerMapa(i + 1); })
+    .addTo(mapa);
+  if (m.etiquetas) capaEtiquetas = L.tileLayer(m.etiquetas, { ...m.opts, attribution: "", pane: "overlayPane" }).addTo(mapa);
+  setTimeout(() => { if (!cargados && mapaActual === i) ponerMapa(i + 1); }, 8000);
+}
+ponerMapa(0);
 const capa = L.markerClusterGroup({
   showCoverageOnHover: false, maxClusterRadius: 55, chunkedLoading: true, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 19,
   iconCreateFunction: (c) => {
