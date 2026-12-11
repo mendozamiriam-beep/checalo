@@ -104,7 +104,7 @@ $("#chips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   estado.categoria = b.dataset.cat || null; pintarChips(); pintarMapa(); if (!estado.abierto) pintarInicio();
 });
-$("#buscar").addEventListener("input", (e) => { estado.filtro = e.target.value; pintarMapa(); estado.abierto = null; pintarInicio(); });
+$("#buscar").addEventListener("input", (e) => { estado.filtro = e.target.value; estado.pestana = "explorar"; pintarMapa(); estado.abierto = null; pintarInicio(); });
 
 /* ───────── datos ───────── */
 async function cargarNegocios() {
@@ -183,14 +183,48 @@ function dialogoCuenta(modo, rol = "calificador") {
 }
 
 /* ───────── panel de inicio ───────── */
+function distancia(a, b) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const notaDe = (n) => (n.num_calificaciones ? (+n.calidad_prom + +n.rapidez_prom) / 2 : 0);
+const vacioMascota = (txt) => `<div class="cargando"><img class="checo" src="checo.svg" alt="">${txt}</div>`;
+
 function pintarInicio() {
   estado.abierto = null;
   const p = estado.perfil;
-  const lista = visibles()
-    .sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || ((b.calidad_prom || 0) - (a.calidad_prom || 0)))
-    .slice(0, 60);
+  const pest = estado.pestana || "explorar";
   const mios = p?.rol === "dueno" ? estado.negocios.filter((n) => n.dueno_id === yo()) : [];
   const totalCalif = estado.negocios.reduce((s, n) => s + (n.num_calificaciones || 0), 0);
+  let cuerpo = "";
+  if (pest === "explorar") {
+    let base = visibles();
+    if (estado.cerca) base = base.map((n) => ({ ...n, _dist: distancia(estado.cerca, n) })).sort((a, b) => a._dist - b._dist);
+    else base = base.sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || (notaDe(b) - notaDe(a)));
+    cuerpo = `
+      ${!p ? `
+        <div class="roles">
+          <button class="rol-card dueno" data-acc="crear-dueno"><b>🏪 Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
+          <button class="rol-card calif" data-acc="crear-calif"><b>⭐ Quiero calificar</b><small>Opina, sube fotos y gana reputación</small></button>
+        </div>` : ""}
+      ${p?.rol === "dueno" ? `
+        <h3 class="seccion">🏪 Mis negocios</h3>
+        ${mios.length ? `<ul class="lista">${mios.map((n) => itemHtml(n)).join("")}</ul>` : `<p class="vacio">Aún no tienes negocios. Registra el tuyo o búscalo en el mapa y reclámalo.</p>`}
+        <button class="btn turquesa" data-acc="registrar">+ Registrar mi negocio</button>` : ""}
+      ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">⭐ Ver mi reputación</button>` : ""}
+      <h3 class="seccion">${estado.cerca ? "📍 Lo más cerca de ti" : estado.filtro || estado.categoria ? "🔎 Resultados" : "🗺️ Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${base.length.toLocaleString("es-MX")})</small></h3>
+      <ul class="lista">${base.slice(0, 60).map((n) => itemHtml(n)).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
+  } else if (pest === "top") {
+    const top = estado.negocios.filter((n) => n.num_calificaciones > 0)
+      .sort((a, b) => (notaDe(b) - notaDe(a)) || (b.num_calificaciones - a.num_calificaciones)).slice(0, 20);
+    cuerpo = top.length ? `<h3 class="seccion">🏆 Los mejor calificados</h3><ul class="lista">${top.map((n, i) => itemHtml(n, i)).join("")}</ul>`
+      : vacioMascota("Todavía no hay calificaciones.<br>¡Sé el primero en calificar un negocio!");
+  } else {
+    cuerpo = `<div id="lista-calif">${vacioMascota("Buscando calificadores…")}</div>`;
+    setTimeout(cargarCalificadores, 0);
+  }
   $("#panel-cuerpo").innerHTML = `
     <div class="hero entrar">
       <img class="checo" src="checo.svg" alt="Checo, la lupa de Chécalo">
@@ -204,19 +238,25 @@ function pintarInicio() {
       <div><b data-cuenta="${totalCalif}">0</b><small>calificaciones</small></div>
       <div><b data-cuenta="${estado.vecinos}">0</b><small>vecinos</small></div>
     </div>
-    ${!p ? `
-      <div class="roles">
-        <button class="rol-card dueno" data-acc="crear-dueno"><b>🏪 Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
-        <button class="rol-card calif" data-acc="crear-calif"><b>⭐ Quiero calificar</b><small>Opina, sube fotos y gana reputación</small></button>
-      </div>` : ""}
-    ${p?.rol === "dueno" ? `
-      <h3 class="seccion">🏪 Mis negocios</h3>
-      ${mios.length ? `<ul class="lista">${mios.map(itemHtml).join("")}</ul>` : `<p class="vacio">Aún no tienes negocios. Registra el tuyo o búscalo en el mapa y reclámalo.</p>`}
-      <button class="btn turquesa" data-acc="registrar">+ Registrar mi negocio</button>` : ""}
-    ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">⭐ Ver mi reputación</button>` : ""}
-    <h3 class="seccion">📍 ${estado.filtro || estado.categoria ? "Resultados" : "Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${visibles().length})</small></h3>
-    <ul class="lista">${lista.map(itemHtml).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
+    <div class="tabs">
+      <button class="tab ${pest === "explorar" ? "activo" : ""}" data-acc="tab" data-tab="explorar">🗺️ Explorar</button>
+      <button class="tab ${pest === "top" ? "activo" : ""}" data-acc="tab" data-tab="top">🏆 Top</button>
+      <button class="tab ${pest === "calif" ? "activo" : ""}" data-acc="tab" data-tab="calif">⭐ Calificadores</button>
+    </div>
+    ${cuerpo}`;
   animarContadores();
+}
+async function cargarCalificadores() {
+  const { data, error } = await sb.from("reputacion").select("*").gt("num_calificaciones", 0)
+    .order("credibilidad_pct", { ascending: false, nullsFirst: false }).order("num_calificaciones", { ascending: false }).limit(20);
+  const caja = $("#lista-calif"); if (!caja) return;
+  if (error || !data?.length) { caja.innerHTML = vacioMascota("Aún no hay calificadores.<br>¡Crea tu cuenta y estrena el ranking!"); return; }
+  const tono = (r) => (r.buenas / r.num_calificaciones >= 0.7 ? "😊" : r.malas / r.num_calificaciones >= 0.5 ? "😤" : "⚖️");
+  caja.innerHTML = `<h3 class="seccion">⭐ Calificadores más creíbles</h3><ul class="lista">${data.map((r, i) => `
+    <li class="item" data-acc="rep" data-autor="${r.id}">
+      <span class="bola" style="--c:${["#FFC300", "#B8C4CC", "#E08A3C"][i] || "#7B2CBF"}">${["🥇", "🥈", "🥉"][i] || "⭐"}</span>
+      <span class="txt"><b>${esc(r.nombre)}</b><small>${r.num_calificaciones} calificaciones · ${r.credibilidad_pct != null ? r.credibilidad_pct + "% creíble" : "sin votos aún"}</small></span>
+      <span class="nota">${tono(r)}</span></li>`).join("")}</ul>`;
 }
 function animarContadores() {
   const els = [...document.querySelectorAll("[data-cuenta]")];
@@ -253,16 +293,18 @@ function pulsar(id) {
   if (!el) return;
   el.classList.remove("pulso"); void el.offsetWidth; el.classList.add("pulso");
 }
-function itemHtml(n) {
+function itemHtml(n, rango) {
   const k = cat(n.categoria);
+  const medalla = rango != null ? (["🥇", "🥈", "🥉"][rango] || `#${rango + 1}`) : k.e;
+  const dist = n._dist != null ? `<span class="dist">${n._dist < 1000 ? Math.round(n._dist) + " m" : (n._dist / 1000).toFixed(1) + " km"}</span> · ` : "";
   return `<li class="item" data-id="${n.id}">
-    <span class="bola" style="--c:${k.c}">${k.e}</span>
-    <span class="txt"><b>${esc(n.nombre)}</b><small>${esc(n.categoria)} · ${esc(n.colonia || n.municipio || "")}</small></span>
-    <span class="nota">${n.num_calificaciones ? `★ ${((+n.calidad_prom + +n.rapidez_prom) / 2).toFixed(1)}` : "Nuevo"}</span>
+    <span class="bola" style="--c:${k.c}">${medalla}</span>
+    <span class="txt"><b>${esc(n.nombre)}</b><small>${dist}${esc(n.categoria)} · ${esc(n.colonia || n.municipio || "")}</small></span>
+    <span class="nota">${n.num_calificaciones ? `★ ${notaDe(n).toFixed(1)}` : "Nuevo"}</span>
   </li>`;
 }
 $("#panel").addEventListener("click", async (e) => {
-  const it = e.target.closest(".item");
+  const it = e.target.closest(".item[data-id]");
   if (it) { const id = +it.dataset.id; abrirFicha(id); const m = marcadores.get(id); if (m) capa.zoomToShowLayer(m, () => pulsar(id)); return; }
   const b = e.target.closest("[data-acc]"); if (!b) return;
   const acc = b.dataset.acc, id = +b.dataset.id || null;
@@ -271,6 +313,7 @@ $("#panel").addEventListener("click", async (e) => {
   if (acc === "registrar") dialogoNegocio();
   if (acc === "mi-rep") dialogoReputacion(yo());
   if (acc === "volver") pintarInicio();
+  if (acc === "tab") { estado.pestana = b.dataset.tab; pintarInicio(); }
   if (acc === "calificar") dialogoCalificar(id);
   if (acc === "editar") dialogoNegocio(estado.porId.get(id));
   if (acc === "reclamar") reclamar(id);
@@ -375,13 +418,19 @@ async function subirFoto(archivo) {
 
 function selectorEstrellas(nombre, valor) {
   return `<div class="selector-estrellas" data-nombre="${nombre}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-v="${i}" class="${i <= valor ? "on" : ""}" aria-label="${i} estrellas">★</button>`).join("")}
-    <input type="hidden" name="${nombre}" value="${valor || ""}"></div>`;
+    <input type="hidden" name="${nombre}" value="${valor || ""}"><span class="frase">${valor ? FRASES[nombre][valor - 1] : ""}</span></div>`;
 }
+const FRASES = {
+  calidad: ["😖 Muy malo", "😕 Malo", "😐 Regular", "😋 Bueno", "🤩 ¡Buenísimo!"],
+  rapidez: ["🐢 Lentísimo", "🐌 Lento", "⏱️ Normal", "⚡ Rápido", "🚀 ¡Volando!"],
+};
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".selector-estrellas button"); if (!b) return;
   const cont = b.parentElement, v = +b.dataset.v;
   cont.querySelectorAll("button").forEach((x) => x.classList.toggle("on", +x.dataset.v <= v));
   cont.querySelector("input").value = v;
+  const fr = cont.querySelector(".frase");
+  if (fr) { fr.textContent = FRASES[cont.dataset.nombre][v - 1]; fr.classList.remove("pop"); void fr.offsetWidth; fr.classList.add("pop"); }
 });
 
 async function dialogoCalificar(id) {
@@ -532,6 +581,38 @@ async function dialogoReputacion(id) {
     <p><b>${tono}</b><br>${frec}</p>
     <p>${votos ? `De <b>${votos}</b> votos de otros usuarios, <b>${r.votos_creible}</b> dicen que sus opiniones son creíbles y <b>${r.votos_no_creible}</b> que son poco creíbles.` : "Todavía nadie ha votado si sus opiniones son creíbles."}</p>`);
 }
+
+/* ───────── interacción extra ───────── */
+$("#papel").innerHTML = Array.from({ length: 36 }, (_, i) =>
+  `<i style="--c:${["#E4007C", "#FFC300", "#00A6A6", "#FF6B00", "#7B2CBF", "#2BA84A"][i % 6]};--d:${((i % 7) * 0.25).toFixed(2)}s"></i>`).join("");
+
+$("#btn-sorpresa").onclick = (e) => {
+  const lista = visibles(); if (!lista.length) return toast("No hay negocios con ese filtro");
+  const n = lista[Math.floor(Math.random() * lista.length)];
+  const b = e.currentTarget; b.classList.remove("girando"); void b.offsetWidth; b.classList.add("girando");
+  toast(`🎲 ¡Te tocó ${n.nombre}!`);
+  mapa.flyTo([n.lat, n.lon], 18, { duration: 1.4 });
+  mapa.once("moveend", () => { const m = marcadores.get(n.id); if (m) capa.zoomToShowLayer(m, () => pulsar(n.id)); });
+  abrirFicha(n.id);
+};
+
+let pinYo = null;
+$("#btn-cerca").onclick = () => {
+  if (!navigator.geolocation) return toast("Tu navegador no comparte tu ubicación");
+  toast("📡 Buscando dónde estás…");
+  navigator.geolocation.getCurrentPosition((pos) => {
+    estado.cerca = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    if (pinYo) pinYo.remove();
+    pinYo = L.marker([estado.cerca.lat, estado.cerca.lon], { icon: L.divIcon({ className: "", html: '<div class="yo"></div>', iconSize: [22, 22] }), title: "Tú estás aquí" }).addTo(mapa);
+    mapa.flyTo([estado.cerca.lat, estado.cerca.lon], 15, { duration: 1.2 });
+    estado.pestana = "explorar"; pintarInicio(); toast("📍 Estos son los negocios más cerca de ti");
+  }, () => toast("No pude leer tu ubicación"), { enableHighAccuracy: true, timeout: 10000 });
+};
+
+$("#panel").addEventListener("mouseover", (e) => {
+  const it = e.target.closest(".item[data-id]");
+  if (it && it.dataset.id !== estado.hover) { estado.hover = it.dataset.id; pulsar(+it.dataset.id); }
+});
 
 /* ───────── tiempo real ───────── */
 sb.channel("cambios")

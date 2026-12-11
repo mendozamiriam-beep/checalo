@@ -262,3 +262,46 @@ button { font: inherit; cursor: pointer; }
 }
 .burbuja:hover { transform: scale(1.12); }
 @keyframes caer-burbuja { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+
+/* ───────── Más color e interacción ───────── */
+.papel { display: flex; gap: 5px; padding: 0 6px; height: 30px; background: #fff; overflow: hidden; position: relative; z-index: 9; border-top: 2px solid #F3C7DD; }
+.papel i {
+  flex: 1 0 30px; height: 26px; background: var(--c); transform-origin: top center;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 87.5% 100%, 75% 72%, 62.5% 100%, 50% 72%, 37.5% 100%, 25% 72%, 12.5% 100%, 0 72%);
+  -webkit-mask: radial-gradient(circle at 30% 35%, #0000 0 3px, #000 3.5px), radial-gradient(circle at 70% 35%, #0000 0 3px, #000 3.5px);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at 30% 35%, #0000 0 3px, #000 3.5px), radial-gradient(circle at 70% 35%, #0000 0 3px, #000 3.5px);
+  mask-composite: intersect;
+  animation: mecer 2.6s ease-in-out infinite alternate; animation-delay: var(--d);
+}
+@keyframes mecer { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+.chips { background: #fff; }
+.chip { background: color-mix(in srgb, var(--c, #E4007C) 13%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c, #E4007C) 45%, #fff); transition: transform .15s; }
+.chip:hover { transform: translateY(-2px); }
+.chip.activo { box-shadow: 0 4px 12px color-mix(in srgb, var(--c, #E4007C) 50%, transparent); }
+
+.panel { background: radial-gradient(circle at 1px 1px, #FFD3E8 1.2px, transparent 1.6px) 0 0 / 18px 18px, #fff; }
+
+.mapa-caja { position: relative; min-height: 300px; }
+.mapa-caja .mapa { position: absolute; inset: 0; }
+.fabs { position: absolute; right: 14px; bottom: 26px; z-index: 500; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.fab { border: 0; border-radius: 999px; padding: 12px 20px; color: #fff; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.05rem; box-shadow: 0 8px 20px rgba(43, 27, 23, .28); transition: transform .15s; }
+.fab:hover { transform: translateY(-3px) scale(1.06); }
+.fab.sorpresa { background: linear-gradient(135deg, var(--morado), var(--rosa)); }
+.fab.cerca { background: linear-gradient(135deg, var(--turquesa), var(--verde)); }
+.fab.girando { animation: dado .6s ease; }
+@keyframes dado { 25% { transform: rotate(-14deg) scale(1.12); } 50% { transform: rotate(12deg); } 75% { transform: rotate(-6deg); } }
+
+.tabs { display: flex; gap: 6px; background: #fff; padding: 5px; border-radius: 999px; margin: 2px 0 12px; box-shadow: inset 0 0 0 2px var(--borde); }
+.tab { flex: 1; border: 0; border-radius: 999px; padding: 8px 6px; background: transparent; font-weight: 800; color: var(--gris); transition: background .2s, color .2s; }
+.tab:hover { color: var(--rosa); }
+.tab.activo { background: linear-gradient(135deg, var(--rosa), var(--naranja)); color: #fff; box-shadow: 0 4px 12px rgba(228, 0, 124, .35); animation: pop .3s ease; }
+
+.selector-estrellas { align-items: center; }
+.frase { font-weight: 800; color: var(--naranja); margin-left: 10px; font-size: 1rem; }
+.frase.pop { animation: pop .3s ease; }
+.item .dist { color: var(--turquesa); font-weight: 800; }
+.yo { width: 22px; height: 22px; border-radius: 50%; background: #1E6FD9; border: 4px solid #fff; animation: yo 1.6s infinite; }
+@keyframes yo { 0% { box-shadow: 0 0 0 0 rgba(30, 111, 217, .6); } 70%, 100% { box-shadow: 0 0 0 20px rgba(30, 111, 217, 0); } }
+@media (max-width: 860px) { .fabs { bottom: 14px; right: 10px; } .fab { padding: 9px 14px; font-size: .95rem; } }
