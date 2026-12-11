@@ -721,10 +721,10 @@ function dialogoComoFunciona() {
     <small class="credito">Pequeños negocios como estos. Fotos: Ali Alcántara y Alex Quezada (Pexels); «Dulces típicos de México», Mariana Muñiz,
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, Wikimedia Commons.</small>
     <ol class="pasos">
-      <li><b>🔎 Encuentra</b> un negocio en el mapa: ya hay más de 31 mil de la Ciudad de México.</li>
-      <li><b>⭐ Califica</b> qué tan bueno y qué tan rápido es; deja tu opinión y una foto.</li>
-      <li><b>💬 El dueño responde</b> y la comunidad vota si cada opinión es creíble.</li>
-      <li><b>🏅 Gana reputación</b>: se ve si calificas bueno, neutro o malo y qué tan creíble eres.</li>
+      <li><b>${ico("lupa")} Encuentra</b> un negocio en el mapa: ya hay más de 31 mil de la Ciudad de México.</li>
+      <li><b>${ico("estrella")} Califica</b> qué tan bueno y qué tan rápido es; deja tu opinión y una foto.</li>
+      <li><b>${ico("chat")} El dueño responde</b> y la comunidad vota si cada opinión es creíble.</li>
+      <li><b>${ico("medalla")} Gana reputación</b>: se ve si calificas bueno, neutro o malo y qué tan creíble eres.</li>
     </ol>
     <div class="fila"><button class="btn rosa" id="ver-demo">${ico("lupa")} Ver un negocio de ejemplo</button><button class="btn" id="cf-cuenta">Crear cuenta</button></div>`);
   $("#ver-demo").onclick = () => { cerrarDialogo(); abrirDemo(); };
