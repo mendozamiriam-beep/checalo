@@ -12,6 +12,9 @@ const CATS = {
   "Lácteos y huevo": { e: "🥚", c: "#C9A227" },
   "Dulces y botanas": { e: "🍬", c: "#FF4FA3" },
   "Bebidas": { e: "🥤", c: "#1E6FD9" },
+  "Lavandería": { e: "🧺", c: "#0096C7" },
+  "Bolería": { e: "👞", c: "#8B5E3C" },
+  "Sanitarios y baños": { e: "🚻", c: "#5C677D" },
   "Reparaciones": { e: "🔧", c: "#6F625C" },
   "Otro servicio": { e: "⭐", c: "#B86E00" },
 };
@@ -42,7 +45,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: "© OpenStreetMap · Datos de arranque: DENUE, INEGI",
 }).addTo(mapa);
 const capa = L.markerClusterGroup({
-  showCoverageOnHover: false, maxClusterRadius: 55, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 19,
+  showCoverageOnHover: false, maxClusterRadius: 55, chunkedLoading: true, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 19,
   iconCreateFunction: (c) => {
     const n = c.getChildCount(), t = n < 10 ? 36 : n < 100 ? 44 : n < 500 ? 54 : 64;
     return L.divIcon({ className: "", html: `<div class="burbuja" style="width:${t}px;height:${t}px">${n}</div>`, iconSize: [t, t] });
@@ -104,17 +107,21 @@ $("#chips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   estado.categoria = b.dataset.cat || null; pintarChips(); pintarMapa(); if (!estado.abierto) pintarInicio();
 });
-$("#buscar").addEventListener("input", (e) => { estado.filtro = e.target.value; estado.pestana = "explorar"; pintarMapa(); estado.abierto = null; pintarInicio(); });
+$("#buscar").addEventListener("input", (e) => {
+  estado.filtro = e.target.value; estado.pestana = "explorar";
+  clearTimeout(estado.tBuscar); estado.tBuscar = setTimeout(() => { pintarMapa(); estado.abierto = null; pintarInicio(); }, 300);
+});
 
 /* ───────── datos ───────── */
+const COLS = "id,nombre,categoria,colonia,municipio,mercado,servicios,tipo_establecimiento,lat,lon,dueno_id,num_calificaciones,calidad_prom,rapidez_prom";
 async function cargarNegocios() {
+  const { count, error: e0 } = await sb.from("negocios").select("id", { count: "exact", head: true });
+  if (e0) { toast("No pude leer los negocios: " + e0.message); return; }
+  const paginas = Math.ceil((count || 0) / 1000);
+  const res = await Promise.all(Array.from({ length: paginas }, (_, i) =>
+    sb.from("negocios_resumen").select(COLS).order("id").range(i * 1000, i * 1000 + 999)));
   const todos = [];
-  for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await sb.from("negocios_resumen").select("*").range(desde, desde + 999).order("id");
-    if (error) { toast("No pude leer los negocios: " + error.message); break; }
-    todos.push(...data);
-    if (data.length < 1000) break;
-  }
+  for (const r of res) { if (r.error) toast("Algunos negocios no cargaron: " + r.error.message); else todos.push(...r.data); }
   estado.negocios = todos; estado.porId = new Map(todos.map((n) => [n.id, n]));
   pintarChips(); pintarMapa();
 }
@@ -328,6 +335,8 @@ $("#panel").addEventListener("click", async (e) => {
 /* ───────── ficha del negocio ───────── */
 async function abrirFicha(id) {
   estado.abierto = id;
+  await refrescarNegocio(id);
+  if (estado.abierto !== id) return;
   const n = estado.porId.get(id); if (!n) return;
   const k = cat(n.categoria);
   const { data: ops } = await sb.from("opiniones").select("*").eq("negocio_id", id).order("creado", { ascending: false });
