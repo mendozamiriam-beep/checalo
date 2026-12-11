@@ -23,30 +23,29 @@
       <input id="buscar" type="search" placeholder="Busca un puesto, colonia o servicio…" aria-label="Buscar">
     </div>
     <div class="herramientas">
-      <button class="btn blanco chico" id="btn-ayuda">❓<span class="txt-largo"> ¿Cómo funciona?</span></button>
+      <button class="btn blanco chico" id="btn-ayuda"><b>?</b><span class="txt-largo"> ¿Cómo funciona?</span></button>
       <select id="idioma" class="idioma" aria-label="Idioma / Language" translate="no">
-        <option value="es">🌐 Español</option>
-        <option value="en">🇺🇸 English</option>
-        <option value="fr">🇫🇷 Français</option>
-        <option value="pt">🇧🇷 Português</option>
-        <option value="de">🇩🇪 Deutsch</option>
-        <option value="ja">🇯🇵 日本語</option>
-        <option value="zh-CN">🇨🇳 中文</option>
-        <option value="ko">🇰🇷 한국어</option>
+        <option value="es">Idioma: Español</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="pt">Português</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="zh-CN">中文</option>
+        <option value="ko">한국어</option>
       </select>
     </div>
     <div id="cuenta" class="cuenta"></div>
   </header>
 
-  <div id="papel" class="papel" aria-hidden="true"></div>
   <nav id="chips" class="chips" aria-label="Categorías"></nav>
 
   <main class="contenido">
     <div class="mapa-caja">
       <section id="mapa" class="mapa" aria-label="Mapa de negocios"></section>
       <div class="fabs">
-        <button id="btn-sorpresa" class="fab sorpresa">🎲 Sorpréndeme</button>
-        <button id="btn-cerca" class="fab cerca">📍 Cerca de mí</button>
+        <button id="btn-sorpresa" class="fab sorpresa">Sorpréndeme</button>
+        <button id="btn-cerca" class="fab cerca">Cerca de mí</button>
       </div>
     </div>
     <aside id="panel" class="panel">
@@ -55,6 +54,13 @@
   </main>
 
   <div id="traductor" style="display:none"></div>
+  <button id="chat-abrir" class="chat-abrir">Pregúntale a Checo</button>
+  <section id="chat" class="chat" hidden aria-label="Chat de recomendaciones">
+    <header><img src="checo.svg" alt=""><div><b>Pregúntale a Checo</b><small>Recomendaciones según las calificaciones</small></div><button id="chat-cerrar" aria-label="Cerrar">✕</button></header>
+    <div id="chat-msgs" class="chat-msgs"></div>
+    <div id="chat-sug" class="chat-sug"></div>
+    <form id="chat-form" class="chat-form"><input id="chat-input" placeholder="Ej. barbería rápida en Coyoacán" autocomplete="off" aria-label="¿Qué buscas?"><button class="btn rosa" type="submit">Enviar</button></form>
+  </section>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <dialog id="dlg" class="dlg">

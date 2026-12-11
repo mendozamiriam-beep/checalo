@@ -2,21 +2,52 @@
 const cfg = window.CHECALO_CONFIG;
 const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
+const A = "#FFC300"; // acento 10 %
+const ICO = {
+  taco: `<path d="M3 17a9 9 0 0 1 18 0z" fill="currentColor"/><path d="M6.5 14.5c1.5-2 3.2-3 5.5-3s4 1 5.5 3" stroke="${A}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  tijeras: `<circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="18" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 16 19 3M16 16 5 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="10.5" r="1.8" fill="${A}"/>`,
+  esmalte: `<rect x="9" y="2" width="6" height="7" rx="1.2" fill="currentColor"/><rect x="5.5" y="9" width="13" height="13" rx="3.5" fill="${A}"/><rect x="5.5" y="9" width="13" height="4" rx="2" fill="currentColor"/>`,
+  manzana: `<path d="M12 7.5c-2.2-2-7-1.2-7 4.6S8.6 22 12 20.2c3.4 1.8 7-2.4 7-8.1S14.2 5.5 12 7.5z" fill="currentColor"/><path d="M12 7c0-2 .8-3.8 2.6-4.8" stroke="${A}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M13.2 5.2c1.8-1.3 4.3-.8 4.3-.8s-.9 2.4-4.3 1.6z" fill="${A}"/>`,
+  canasta: `<path d="M3 9.5h18l-2.2 11H5.2z" fill="currentColor"/><path d="M7 9.5l3-6.5M17 9.5l-3-6.5" stroke="${A}" stroke-width="2.2" stroke-linecap="round"/><path d="M9 13v4.5M12 13v4.5M15 13v4.5" stroke="${A}" stroke-width="1.8" stroke-linecap="round"/>`,
+  pez: `<path d="M2 12c3-5 9-6.5 14-2l4.5-3.2v10.4L16 14c-5 4.5-11 3-14-2z" fill="currentColor"/><circle cx="7" cy="11" r="1.6" fill="${A}"/>`,
+  huevo: `<path d="M12 2C8 2 5 9 5 14a7 7 0 0 0 14 0c0-5-3-12-7-12z" fill="currentColor"/><circle cx="12" cy="14.5" r="3.2" fill="${A}"/>`,
+  dulce: `<circle cx="12" cy="12" r="5.2" fill="currentColor"/><path d="M6.8 12 2 7.8v8.4zM17.2 12 22 7.8v8.4z" fill="${A}"/><path d="M10 9.5c1.5 1 2.5 3 2 5" stroke="${A}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+  vaso: `<path d="M5.5 7h13L17 22H7z" fill="currentColor"/><path d="M12.5 7 15 2h3" stroke="${A}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M6.6 11.5h10.8" stroke="${A}" stroke-width="2.2"/>`,
+  lavadora: `<rect x="4" y="2" width="16" height="20" rx="3.5" fill="currentColor"/><circle cx="12" cy="13.5" r="5.2" fill="${A}"/><path d="M8.5 14.5c1.2 1 2.4 1 3.5 0s2.3-1 3.5 0" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="5.5" r="1.2" fill="${A}"/>`,
+  zapato: `<path d="M2 17.5v-5.5l5-1 3-4.5 3.2 4.4 6.3 2.1a3 3 0 0 1 2.5 3v1.5z" fill="currentColor"/><path d="M2 20h20" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/>`,
+  gota: `<path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z" fill="currentColor"/><path d="M8.8 15a3.2 3.2 0 0 0 3.2 3.2" stroke="${A}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  llave: `<path d="M14.5 2.5a5.5 5.5 0 0 0-5 7.6L3 16.6V21h4.4l6.5-6.5a5.5 5.5 0 0 0 7.6-5l-3.2 3.1-3-1-1-3 3.1-3.2a5.5 5.5 0 0 0-2.9-2.9z" fill="currentColor"/><circle cx="6" cy="18" r="1.3" fill="${A}"/>`,
+  estrella: `<path d="M12 2.2l3 6.3 6.9.9-5.1 4.8 1.3 6.9L12 17.7l-6.1 3.4 1.3-6.9-5.1-4.8 6.9-.9z" fill="${A}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`,
+  pin: `<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.8" fill="${A}"/>`,
+  camara: `<path d="M8 6.5 9.8 3.5h4.4L16 6.5z" fill="currentColor"/><rect x="2" y="6" width="20" height="15" rx="3.5" fill="currentColor"/><circle cx="12" cy="13.5" r="4.3" fill="${A}"/>`,
+  chat: `<path d="M3 4h18v12.5H9.5L4.5 20.5v-4H3z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 9h9M7.5 12.5h6" stroke="${A}" stroke-width="2.2" stroke-linecap="round"/>`,
+  pulgar: `<path d="M2 10h4.2v11H2z" fill="${A}"/><path d="M7.3 10 11 2.2c2.1 0 3.4 1.6 2.9 3.6L13.2 9h6a2.2 2.2 0 0 1 2.2 2.6L20 19.2A2.2 2.2 0 0 1 17.8 21H7.3z" fill="currentColor"/>`,
+  medalla: `<path d="M6.5 2h4.3l2.2 6.3H8.7zM13 2h4.5l-2.2 6.3h-4.3z" fill="currentColor"/><circle cx="12" cy="15" r="6.2" fill="${A}"/><path d="M12 11.7l1.1 2.2 2.4.3-1.7 1.6.4 2.4-2.2-1.2-2.2 1.2.4-2.4-1.7-1.6 2.4-.3z" fill="currentColor"/>`,
+  tienda: `<path d="M3 3h18l1.2 6.2H1.8z" fill="currentColor"/><path d="M4 9.5h16V21H4z" fill="${A}"/><path d="M10 14h4v7h-4z" fill="currentColor"/>`,
+  campana: `<path d="M12 2a6 6 0 0 0-6 6v5.2L4 17.5h16l-2-4.3V8a6 6 0 0 0-6-6z" fill="currentColor"/><circle cx="12" cy="20" r="2.4" fill="${A}"/>`,
+  dado: `<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor"/><circle cx="8" cy="8" r="1.8" fill="${A}"/><circle cx="12" cy="12" r="1.8" fill="${A}"/><circle cx="16" cy="16" r="1.8" fill="${A}"/>`,
+  trofeo: `<path d="M7 3h10v5.5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H3.5a3.8 3.8 0 0 0 3.8 4.2M17 5h3.5a3.8 3.8 0 0 1-3.8 4.2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 14h4v3.5h-4zM7 19h10v2.5H7z" fill="${A}"/>`,
+  lupa: `<circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.6" fill="${A}"/>`,
+  lapiz: `<path d="M3 21l1.2-5L16 4.2a2.4 2.4 0 0 1 3.4 0l.4.4a2.4 2.4 0 0 1 0 3.4L8 19.8z" fill="currentColor"/><path d="M3 21l1.2-5 3.8 3.8z" fill="${A}"/>`,
+  flecha: `<path d="M3 11.5 21 3l-8.5 18-2-7.5z" fill="currentColor"/><path d="M10.5 13.5 21 3" stroke="${A}" stroke-width="2"/>`,
+};
+const ico = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ICO.estrella}</svg>`;
+const ROSA = "#E4007C";
 const CATS = {
-  "Comida callejera": { e: "🌮", c: "#FF6B00" },
-  "Barbería": { e: "💈", c: "#7B2CBF" },
-  "Estética": { e: "💅", c: "#E4007C" },
-  "Frutas y verduras": { e: "🥑", c: "#2BA84A" },
-  "Abarrotes": { e: "🛒", c: "#00A6A6" },
-  "Carnes y pescados": { e: "🍖", c: "#E63946" },
-  "Lácteos y huevo": { e: "🥚", c: "#C9A227" },
-  "Dulces y botanas": { e: "🍬", c: "#FF4FA3" },
-  "Bebidas": { e: "🥤", c: "#1E6FD9" },
-  "Lavandería": { e: "🧺", c: "#0096C7" },
-  "Bolería": { e: "👞", c: "#8B5E3C" },
-  "Sanitarios y baños": { e: "🚻", c: "#5C677D" },
-  "Reparaciones": { e: "🔧", c: "#6F625C" },
-  "Otro servicio": { e: "⭐", c: "#B86E00" },
+  "Comida callejera": { e: "taco", c: ROSA },
+  "Barbería": { e: "tijeras", c: ROSA },
+  "Estética": { e: "esmalte", c: ROSA },
+  "Frutas y verduras": { e: "manzana", c: ROSA },
+  "Abarrotes": { e: "canasta", c: ROSA },
+  "Carnes y pescados": { e: "pez", c: ROSA },
+  "Lácteos y huevo": { e: "huevo", c: ROSA },
+  "Dulces y botanas": { e: "dulce", c: ROSA },
+  "Bebidas": { e: "vaso", c: ROSA },
+  "Lavandería": { e: "lavadora", c: ROSA },
+  "Bolería": { e: "zapato", c: ROSA },
+  "Sanitarios y baños": { e: "gota", c: ROSA },
+  "Reparaciones": { e: "llave", c: ROSA },
+  "Otro servicio": { e: "estrella", c: ROSA },
 };
 const cat = (k) => CATS[k] || CATS["Otro servicio"];
 
@@ -57,7 +88,7 @@ let pinTemporal = null;
 function icono(n) {
   const k = cat(n.categoria);
   const mio = yo() && n.dueno_id === yo() ? " mio" : "";
-  return L.divIcon({ className: "", html: `<div class="pin${mio}" style="--c:${k.c};--d:${(Math.random() * 0.7).toFixed(2)}s"><span>${k.e}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
+  return L.divIcon({ className: "", html: `<div class="pin${mio}" style="--c:${k.c};--d:${(Math.random() * 0.7).toFixed(2)}s"><span>${ico(k.e)}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
 }
 
 function visibles() {
@@ -101,7 +132,7 @@ function pintarChips() {
   const cats = Object.keys(CATS).filter((k) => cuenta[k]);
   $("#chips").innerHTML =
     `<button class="chip ${estado.categoria ? "" : "activo"}" data-cat="">Todo <span class="n">${estado.negocios.length}</span></button>` +
-    cats.map((k) => `<button class="chip ${estado.categoria === k ? "activo" : ""}" style="--c:${cat(k).c}" data-cat="${esc(k)}">${cat(k).e} ${esc(k)} <span class="n">${cuenta[k]}</span></button>`).join("");
+    cats.map((k) => `<button class="chip ${estado.categoria === k ? "activo" : ""}" style="--c:${cat(k).c}" data-cat="${esc(k)}">${ico(cat(k).e)} ${esc(k)} <span class="n">${cuenta[k]}</span></button>`).join("");
 }
 $("#chips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
@@ -197,14 +228,14 @@ function distancia(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const FUNCIONES = [
-  ["🗺️", "Encuentra", "31 mil negocios de barrio", "mapa"],
-  ["⭐", "Califica", "qué tan bueno y qué tan rápido", "demo"],
-  ["📸", "Fotos", "sube fotos de tu visita", "demo"],
-  ["💬", "Réplica", "el dueño puede responder", "demo"],
-  ["👍", "¿Creíble?", "vota si una opinión es real", "demo"],
-  ["🏅", "Reputación", "conoce a quien califica", "rep"],
-  ["🏪", "Tu negocio", "publica horario y servicios", "registro"],
-  ["🔔", "Al instante", "avisos en tiempo real", "demo"],
+  ["pin", "Encuentra", "31 mil negocios de barrio", "mapa"],
+  ["estrella", "Califica", "qué tan bueno y qué tan rápido", "demo"],
+  ["camara", "Fotos", "sube fotos de tu visita", "demo"],
+  ["chat", "Réplica", "el dueño puede responder", "demo"],
+  ["pulgar", "¿Creíble?", "vota si una opinión es real", "demo"],
+  ["medalla", "Reputación", "conoce a quien califica", "rep"],
+  ["tienda", "Tu negocio", "publica horario y servicios", "registro"],
+  ["campana", "Al instante", "avisos en tiempo real", "demo"],
 ];
 const DEMO_NEGOCIO = "Tacos El Ejemplo (demo)", DEMO_CALIFICADOR = "00000000-0000-4000-a000-000000000002";
 const notaDe = (n) => (n.num_calificaciones ? (+n.calidad_prom + +n.rapidez_prom) / 2 : 0);
@@ -223,25 +254,25 @@ function pintarInicio() {
     else base = base.sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || (notaDe(b) - notaDe(a)));
     cuerpo = `
       ${!estado.filtro && !estado.categoria && !estado.cerca ? `
-        <h3 class="seccion">✨ Lo que puedes hacer</h3>
-        <div class="funciones">${FUNCIONES.map(([e, ti, d, a]) => `<button class="funcion" data-acc="fn-${a}"><span>${e}</span><b>${ti}</b><small>${d}</small></button>`).join("")}</div>
-        <button class="btn rosa ancho" data-acc="fn-demo">👀 Ver un negocio de ejemplo</button>` : ""}
+        <h3 class="seccion">Lo que puedes hacer</h3>
+        <div class="funciones">${FUNCIONES.map(([e, ti, d, a]) => `<button class="funcion" data-acc="fn-${a}"><span>${ico(e)}</span><b>${ti}</b><small>${d}</small></button>`).join("")}</div>
+        <button class="btn rosa ancho" data-acc="fn-demo">${ico("lupa")} Ver un negocio de ejemplo</button>` : ""}
       ${!p ? `
         <div class="roles">
-          <button class="rol-card dueno" data-acc="crear-dueno"><b>🏪 Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
-          <button class="rol-card calif" data-acc="crear-calif"><b>⭐ Quiero calificar</b><small>Opina, sube fotos y gana reputación</small></button>
+          <button class="rol-card dueno" data-acc="crear-dueno"><b>${ico("tienda")} Tengo un negocio</b><small>Publica tu ubicación, horario y servicios</small></button>
+          <button class="rol-card calif" data-acc="crear-calif"><b>${ico("estrella")} Quiero calificar</b><small>Opina, sube fotos y gana reputación</small></button>
         </div>` : ""}
       ${p?.rol === "dueno" ? `
-        <h3 class="seccion">🏪 Mis negocios</h3>
+        <h3 class="seccion">${ico("tienda")} Mis negocios</h3>
         ${mios.length ? `<ul class="lista">${mios.map((n) => itemHtml(n)).join("")}</ul>` : `<p class="vacio">Aún no tienes negocios. Registra el tuyo o búscalo en el mapa y reclámalo.</p>`}
         <button class="btn turquesa" data-acc="registrar">+ Registrar mi negocio</button>` : ""}
-      ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">⭐ Ver mi reputación</button>` : ""}
-      <h3 class="seccion">${estado.cerca ? "📍 Lo más cerca de ti" : estado.filtro || estado.categoria ? "🔎 Resultados" : "🗺️ Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${base.length.toLocaleString("es-MX")})</small></h3>
+      ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">${ico("medalla")} Ver mi reputación</button>` : ""}
+      <h3 class="seccion">${ico(estado.cerca ? "pin" : estado.filtro || estado.categoria ? "lupa" : "pin")} ${estado.cerca ? "Lo más cerca de ti" : estado.filtro || estado.categoria ? "Resultados" : "Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${base.length.toLocaleString("es-MX")})</small></h3>
       <ul class="lista">${base.slice(0, 60).map((n) => itemHtml(n)).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
   } else if (pest === "top") {
     const top = estado.negocios.filter((n) => n.num_calificaciones > 0)
       .sort((a, b) => (notaDe(b) - notaDe(a)) || (b.num_calificaciones - a.num_calificaciones)).slice(0, 20);
-    cuerpo = top.length ? `<h3 class="seccion">🏆 Los mejor calificados</h3><ul class="lista">${top.map((n, i) => itemHtml(n, i)).join("")}</ul>`
+    cuerpo = top.length ? `<h3 class="seccion">${ico("trofeo")} Los mejor calificados</h3><ul class="lista">${top.map((n, i) => itemHtml(n, i)).join("")}</ul>`
       : vacioMascota("Todavía no hay calificaciones.<br>¡Sé el primero en calificar un negocio!");
   } else {
     cuerpo = `<div id="lista-calif">${vacioMascota("Buscando calificadores…")}</div>`;
@@ -262,9 +293,9 @@ function pintarInicio() {
       <div><b data-cuenta="${estado.vecinos}">0</b><small>vecinos</small></div>
     </div>
     <div class="tabs">
-      <button class="tab ${pest === "explorar" ? "activo" : ""}" data-acc="tab" data-tab="explorar">🗺️ Explorar</button>
-      <button class="tab ${pest === "top" ? "activo" : ""}" data-acc="tab" data-tab="top">🏆 Top</button>
-      <button class="tab ${pest === "calif" ? "activo" : ""}" data-acc="tab" data-tab="calif">⭐ Ranking</button>
+      <button class="tab ${pest === "explorar" ? "activo" : ""}" data-acc="tab" data-tab="explorar">${ico("pin")} Explorar</button>
+      <button class="tab ${pest === "top" ? "activo" : ""}" data-acc="tab" data-tab="top">${ico("trofeo")} Top</button>
+      <button class="tab ${pest === "calif" ? "activo" : ""}" data-acc="tab" data-tab="calif">${ico("medalla")} Ranking</button>
     </div>
     ${cuerpo}`;
   animarContadores();
@@ -275,9 +306,9 @@ async function cargarCalificadores() {
   const caja = $("#lista-calif"); if (!caja) return;
   if (error || !data?.length) { caja.innerHTML = vacioMascota("Aún no hay calificadores.<br>¡Crea tu cuenta y estrena el ranking!"); return; }
   const tono = (r) => (r.buenas / r.num_calificaciones >= 0.7 ? "😊" : r.malas / r.num_calificaciones >= 0.5 ? "😤" : "⚖️");
-  caja.innerHTML = `<h3 class="seccion">⭐ Calificadores más creíbles</h3><ul class="lista">${data.map((r, i) => `
+  caja.innerHTML = `<h3 class="seccion">${ico("medalla")} Calificadores más creíbles</h3><ul class="lista">${data.map((r, i) => `
     <li class="item" data-acc="rep" data-autor="${r.id}">
-      <span class="bola" style="--c:${["#FFC300", "#B8C4CC", "#E08A3C"][i] || "#7B2CBF"}">${["🥇", "🥈", "🥉"][i] || "⭐"}</span>
+      <span class="bola" style="--c:${i < 3 ? "#FFC300" : ROSA}">${ico("medalla")}</span>
       <span class="txt"><b>${esc(r.nombre)}</b><small>${r.num_calificaciones} calificaciones · ${r.credibilidad_pct != null ? r.credibilidad_pct + "% creíble" : "sin votos aún"}</small></span>
       <span class="nota">${tono(r)}</span></li>`).join("")}</ul>`;
 }
@@ -318,7 +349,7 @@ function pulsar(id) {
 }
 function itemHtml(n, rango) {
   const k = cat(n.categoria);
-  const medalla = rango != null ? (["🥇", "🥈", "🥉"][rango] || `#${rango + 1}`) : k.e;
+  const medalla = rango != null ? `<b class="rango">${rango + 1}</b>` : ico(k.e);
   const dist = n._dist != null ? `<span class="dist">${n._dist < 1000 ? Math.round(n._dist) + " m" : (n._dist / 1000).toFixed(1) + " km"}</span> · ` : "";
   return `<li class="item" data-id="${n.id}">
     <span class="bola" style="--c:${k.c}">${medalla}</span>
@@ -382,7 +413,7 @@ async function abrirFicha(id) {
     <button class="btn fantasma chico" data-acc="volver" style="color:var(--rosa);margin-bottom:10px">← Volver</button>
     ${/\(demo\)/.test(n.nombre) ? `<div class="aviso-demo">🧪 Negocio <b>ficticio</b> de demostración: así se ve Chécalo cuando los vecinos califican, el dueño responde y la comunidad vota.</div>` : ""}
     <div class="ficha-top entrar" style="--c:${k.c}">
-      <h2>${k.e} ${esc(n.nombre)}</h2>
+      <h2>${ico(k.e)} ${esc(n.nombre)}</h2>
       <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
       <span class="pildora">${n.num_calificaciones} calificaci${n.num_calificaciones === 1 ? "ón" : "ones"}</span>
       ${n.tipo_establecimiento ? `<span class="pildora">${esc(n.tipo_establecimiento)}</span>` : ""}
@@ -391,13 +422,13 @@ async function abrirFicha(id) {
     ${n.foto_path ? `<img src="${esc(fotoUrl(n.foto_path))}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px;max-height:220px;object-fit:cover">` : ""}
     <div class="medidores">${medidor("¿Qué tan bueno?", n.calidad_prom, "var(--rosa)")}${medidor("¿Qué tan rápido?", n.rapidez_prom, "var(--turquesa)")}</div>
     <div class="fila">
-      ${p?.rol === "calificador" && !soyDueno ? `<button class="btn rosa" data-acc="calificar" data-id="${id}">${yaCalifique ? "✏️ Cambiar mi calificación" : "⭐ Calificar"}</button>` : ""}
-      ${!p ? `<button class="btn rosa" data-acc="crear-calif">⭐ Crea tu cuenta para calificar</button>` : ""}
-      ${soyDueno ? `<button class="btn turquesa" data-acc="editar" data-id="${id}">✏️ Editar mi negocio</button>` : ""}
-      ${p?.rol === "dueno" && !n.dueno_id ? `<button class="btn turquesa" data-acc="reclamar" data-id="${id}">🏪 Es mi negocio</button>` : ""}
-      <button class="btn" data-acc="como-llegar" data-id="${id}">🧭 Cómo llegar</button>
+      ${p?.rol === "calificador" && !soyDueno ? `<button class="btn rosa" data-acc="calificar" data-id="${id}">${ico(yaCalifique ? "lapiz" : "estrella")} ${yaCalifique ? "Cambiar mi calificación" : "Calificar"}</button>` : ""}
+      ${!p ? `<button class="btn rosa" data-acc="crear-calif">${ico("estrella")} Crea tu cuenta para calificar</button>` : ""}
+      ${soyDueno ? `<button class="btn turquesa" data-acc="editar" data-id="${id}">${ico("lapiz")} Editar mi negocio</button>` : ""}
+      ${p?.rol === "dueno" && !n.dueno_id ? `<button class="btn turquesa" data-acc="reclamar" data-id="${id}">${ico("tienda")} Es mi negocio</button>` : ""}
+      <button class="btn" data-acc="como-llegar" data-id="${id}">${ico("flecha")} Cómo llegar</button>
     </div>
-    <h3 class="seccion">📋 Información</h3>
+    <h3 class="seccion">${ico("tienda")} Información</h3>
     <div class="info">
       ${n.horario ? `<p>🕒 <b>Horario:</b> ${esc(n.horario)}</p>` : ""}
       ${n.descripcion ? `<p>${esc(n.descripcion)}</p>` : ""}
@@ -405,7 +436,7 @@ async function abrirFicha(id) {
       ${n.actividad ? `<p style="color:var(--gris)">${esc(n.actividad)}</p>` : ""}
       <p>📍 ${esc([n.direccion, n.colonia, n.municipio].filter(Boolean).join(", "))}</p>
     </div>
-    <h3 class="seccion">💬 Opiniones</h3>
+    <h3 class="seccion">${ico("chat")} Opiniones</h3>
     ${(ops || []).map((o) => opinionHtml(o, reps.get(o.autor_id), misVotos.get(o.id), soyDueno, n)).join("") || `<p class="vacio">Nadie ha calificado este negocio. ¡Sé el primero!</p>`}`;
 }
 
@@ -428,8 +459,8 @@ function opinionHtml(o, rep, miVoto, soyDueno, n) {
     ${o.foto_path ? `<img src="${esc(fotoUrl(o.foto_path))}" alt="Foto de ${esc(o.autor_nombre)}" loading="lazy">` : ""}
     <div class="votos">
       <small style="color:var(--gris)">¿Te parece creíble?</small>
-      <button class="voto si ${miVoto === true ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="1" ${puedoVotar ? "" : "disabled"}>👍 ${o.votos_creible}</button>
-      <button class="voto no ${miVoto === false ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="0" ${puedoVotar ? "" : "disabled"}>👎 ${o.votos_no_creible}</button>
+      <button class="voto si ${miVoto === true ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="1" ${puedoVotar ? "" : "disabled"}>${ico("pulgar")} ${o.votos_creible}</button>
+      <button class="voto no ${miVoto === false ? "activo" : ""}" data-acc="votar" data-id="${o.id}" data-v="0" ${puedoVotar ? "" : "disabled"}>${ico("pulgar", "abajo")} ${o.votos_no_creible}</button>
     </div>
     ${o.replica ? `<div class="replica"><b>Respuesta del dueño:</b> ${esc(o.replica)}</div>` : ""}
     ${soyDueno ? `<button class="btn turquesa chico" style="margin-top:8px" data-acc="replicar" data-id="${o.id}" data-texto="${esc(o.replica || "")}">${o.replica ? "Editar respuesta" : "💬 Responder (derecho de réplica)"}</button>` : ""}
@@ -614,8 +645,8 @@ async function dialogoReputacion(id) {
 }
 
 /* ───────── interacción extra ───────── */
-$("#papel").innerHTML = Array.from({ length: 36 }, (_, i) =>
-  `<i style="--c:${["#E4007C", "#FFC300", "#00A6A6", "#FF6B00", "#7B2CBF", "#2BA84A"][i % 6]};--d:${((i % 7) * 0.25).toFixed(2)}s"></i>`).join("");
+$("#btn-sorpresa").innerHTML = `${ico("dado")} Sorpréndeme`;
+$("#btn-cerca").innerHTML = `${ico("pin")} Cerca de mí`;
 
 $("#btn-sorpresa").onclick = (e) => {
   const lista = visibles(); if (!lista.length) return toast("No hay negocios con ese filtro");
@@ -656,7 +687,7 @@ function dialogoComoFunciona() {
       <li><b>💬 El dueño responde</b> y la comunidad vota si cada opinión es creíble.</li>
       <li><b>🏅 Gana reputación</b>: se ve si calificas bueno, neutro o malo y qué tan creíble eres.</li>
     </ol>
-    <div class="fila"><button class="btn rosa" id="ver-demo">👀 Ver un negocio de ejemplo</button><button class="btn" id="cf-cuenta">Crear cuenta</button></div>`);
+    <div class="fila"><button class="btn rosa" id="ver-demo">${ico("lupa")} Ver un negocio de ejemplo</button><button class="btn" id="cf-cuenta">Crear cuenta</button></div>`);
   $("#ver-demo").onclick = () => { cerrarDialogo(); abrirDemo(); };
   $("#cf-cuenta").onclick = () => dialogoCuenta("crear");
 }
@@ -706,6 +737,102 @@ $("#idioma").onchange = (e) => traducir(e.target.value);
   const guardado = localStorage.getItem("checalo_idioma");
   if (guardado && guardado !== "es") { $("#idioma").value = guardado; cargarTraductor().catch(() => {}); }
 }
+
+/* ───────── Chat: pregúntale a Checo ───────── */
+const CHAT_CATS = [
+  ["Barbería", ["barber", "corte de pelo", "corte de cabello", "cortarme", "pelo", "barba", "fade", "rapar"]],
+  ["Estética", ["estetic", "unas", "manicur", "pedicur", "maquilla", "peinado", "tinte", "cejas", "pestanas", "salon", "belleza", "alaciado"]],
+  ["Lavandería", ["lavander", "lavar", "ropa", "tintorer", "planchad"]],
+  ["Bolería", ["bole", "zapato", "calzado"]],
+  ["Sanitarios y baños", ["bano", "sanitario", "regadera"]],
+  ["Comida callejera", ["taco", "comida", "antojito", "quesadilla", "torta", "tamal", "elote", "comer", "garnacha", "pozole"]],
+  ["Frutas y verduras", ["fruta", "verdura", "aguacate", "jitomate", "limon"]],
+  ["Abarrotes", ["abarrote", "despensa", "semilla", "frijol", "arroz"]],
+  ["Carnes y pescados", ["carne", "pollo", "pescado", "marisco", "camaron"]],
+  ["Lácteos y huevo", ["leche", "queso", "huevo", "lacteo"]],
+  ["Dulces y botanas", ["dulce", "botana", "papitas", "chocolate", "golosina"]],
+  ["Bebidas", ["refresco", "bebida", "agua", "hielo", "cerveza", "vino", "licor"]],
+];
+const SUGERENCIAS = ["Barbería rápida en Coyoacán", "Uñas bien hechas en Iztapalapa", "Lavandería cerca de mí", "Los mejores tacos"];
+const sinAcentos = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let LUGARES = null;
+function lugares() {
+  if (LUGARES) return LUGARES;
+  const m = new Map();
+  for (const n of estado.negocios) for (const v of [n.municipio, n.colonia]) if (v && v.length >= 5) m.set(sinAcentos(v), v);
+  LUGARES = [...m.entries()].sort((a, b) => b[0].length - a[0].length);
+  return LUGARES;
+}
+function entender(txt) {
+  const q = sinAcentos(txt);
+  return {
+    categoria: CHAT_CATS.find(([, ps]) => ps.some((p) => q.includes(p)))?.[0] || null,
+    orden: /rapid|prisa|veloz|luego luego/.test(q) ? "rapidez" : "calidad",
+    cerca: /cerca|cerquita|aqui|alrededor/.test(q),
+    lugar: lugares().find(([k]) => new RegExp(`(^|\\W)${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\W|$)`).test(q))?.[1] || null,
+  };
+}
+function ubicarme() {
+  return new Promise((ok, mal) => {
+    if (estado.cerca) return ok(estado.cerca);
+    if (!navigator.geolocation) return mal(new Error("sin geolocalización"));
+    navigator.geolocation.getCurrentPosition((p) => { estado.cerca = { lat: p.coords.latitude, lon: p.coords.longitude }; ok(estado.cerca); }, mal, { timeout: 10000 });
+  });
+}
+function chatMsg(html, quien = "checo") {
+  const caja = $("#chat-msgs");
+  const d = document.createElement("div");
+  d.className = `msg ${quien}`;
+  d.innerHTML = quien === "checo" ? `<img src="checo.svg" alt=""><div class="burbuja-chat">${html}</div>` : `<div class="burbuja-chat">${html}</div>`;
+  caja.appendChild(d); caja.scrollTop = caja.scrollHeight;
+  return d;
+}
+async function preguntarChecho(texto) {
+  chatMsg(esc(texto), "yo");
+  const pensando = chatMsg('<span class="puntos"><i></i><i></i><i></i></span>');
+  const e = entender(texto);
+  if (!e.categoria && !e.lugar && !e.cerca) {
+    pensando.remove();
+    chatMsg(`No entendí qué buscas. Dime el tipo de negocio y, si quieres, dónde. Por ejemplo: <b>«barbería rápida en Coyoacán»</b> o <b>«lavandería cerca de mí»</b>.`);
+    return;
+  }
+  let pos = null;
+  if (e.cerca) pos = await ubicarme().catch(() => null);
+  const { data, error } = await sb.rpc("recomendar", { p_categoria: e.categoria, p_texto: e.lugar, p_lat: pos?.lat ?? null, p_lon: pos?.lon ?? null, p_orden: e.orden, p_limite: 5 });
+  pensando.remove();
+  if (error) return chatMsg("Uy, no pude buscar ahorita: " + esc(error.message));
+  if (!data?.length) return chatMsg(`No encontré ${esc(e.categoria || "negocios")}${e.lugar ? " en " + esc(e.lugar) : ""}${e.cerca ? " cerca de ti" : ""}. Prueba con otra zona.`);
+  const que = `${e.categoria ? `<b>${esc(e.categoria)}</b>` : "negocios"}${e.lugar ? ` en <b>${esc(e.lugar)}</b>` : ""}${pos ? " cerca de ti" : e.cerca ? " (no pude leer tu ubicación)" : ""}`;
+  const calificados = data.filter((r) => r.num_calificaciones > 0).length;
+  chatMsg(`Te recomiendo estos ${que}, ordenados por <b>${e.orden === "rapidez" ? "rapidez" : "calidad"}</b>:
+    <div class="recos">${data.map((r) => `
+      <button class="reco" data-reco="${r.id}">
+        <span class="bola">${ico(cat(r.categoria).e)}</span>
+        <span class="txt"><b>${esc(r.nombre)}</b><small>${esc(r.colonia || r.municipio || "")}${r.distancia_m != null ? ` · ${r.distancia_m < 1000 ? Math.round(r.distancia_m) + " m" : (r.distancia_m / 1000).toFixed(1) + " km"}` : ""}</small></span>
+        <span class="nota">${r.num_calificaciones ? `★ ${(+(e.orden === "rapidez" ? r.rapidez_prom : r.calidad_prom)).toFixed(1)}<small>${r.num_calificaciones} op.</small>` : "Nuevo"}</span>
+      </button>`).join("")}</div>
+    <small class="nota-chat">${calificados ? "Uso un promedio ajustado: un 5 de una sola opinión no le gana a un 4.7 de veinte." : "Todavía nadie los califica: ¡sé el primero!"}</small>`);
+}
+function abrirChat() {
+  $("#chat").hidden = false; $("#chat-abrir").hidden = true;
+  if (!$("#chat-msgs").children.length) {
+    chatMsg("¡Hola! Soy Checo. Dime qué buscas y te recomiendo según las calificaciones de los vecinos.");
+    $("#chat-sug").innerHTML = SUGERENCIAS.map((s) => `<button type="button" class="sug">${esc(s)}</button>`).join("");
+  }
+  $("#chat-input").focus();
+}
+$("#chat-abrir").innerHTML = `<img src="checo.svg" alt=""><span>Pregúntale a Checo</span>`;
+$("#chat-abrir").onclick = abrirChat;
+$("#chat-cerrar").onclick = () => { $("#chat").hidden = true; $("#chat-abrir").hidden = false; };
+$("#chat-form").onsubmit = (e) => { e.preventDefault(); const v = $("#chat-input").value.trim(); if (!v) return; $("#chat-input").value = ""; preguntarChecho(v); };
+$("#chat-sug").onclick = (e) => { const b = e.target.closest(".sug"); if (b) preguntarChecho(b.textContent); };
+$("#chat-msgs").onclick = (e) => {
+  const b = e.target.closest("[data-reco]"); if (!b) return;
+  const id = +b.dataset.reco, n = estado.porId.get(id);
+  if (n) { mapa.flyTo([n.lat, n.lon], 18, { duration: 1.2 }); mapa.once("moveend", () => { const m = marcadores.get(id); if (m) capa.zoomToShowLayer(m, () => pulsar(id)); }); }
+  abrirFicha(id);
+  if (matchMedia("(max-width: 860px)").matches) { $("#chat").hidden = true; $("#chat-abrir").hidden = false; }
+};
 
 /* ───────── Checo habla ───────── */
 function tipsDeCheco() {
