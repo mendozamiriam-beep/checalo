@@ -521,3 +521,6 @@ body { background: var(--crema); }
 .leaflet-container { background: #F5F3EF; }
 .chat-abrir .chat-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--amarillo); }
 .chat-abrir .chat-ico .ico { width: 18px; height: 18px; color: var(--rosa); }
+
+/* Mapa de OpenStreetMap con colores suaves para que resalten los negocios */
+.leaflet-tile-pane { filter: saturate(.3) brightness(1.06) contrast(.92); }
