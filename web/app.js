@@ -227,7 +227,8 @@ function pintarInicio() {
   }
   $("#panel-cuerpo").innerHTML = `
     <div class="hero entrar">
-      <img class="checo" src="checo.svg" alt="Checo, la lupa de Chécalo">
+      <button class="checo-btn" data-acc="checo" title="¡Tócame!"><img class="checo" src="checo.svg" alt="Checo, la lupa de Chécalo"></button>
+      <div class="globo" id="globo"></div>
       <div>
         <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¡Chécalo antes de ir!"}</h2>
         <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> es cada puesto, barbería o estética. Los dueños responden y los calificadores ganan reputación.</p>
@@ -313,6 +314,7 @@ $("#panel").addEventListener("click", async (e) => {
   if (acc === "registrar") dialogoNegocio();
   if (acc === "mi-rep") dialogoReputacion(yo());
   if (acc === "volver") pintarInicio();
+  if (acc === "checo") hablarCheco();
   if (acc === "tab") { estado.pestana = b.dataset.tab; pintarInicio(); }
   if (acc === "calificar") dialogoCalificar(id);
   if (acc === "editar") dialogoNegocio(estado.porId.get(id));
@@ -614,6 +616,38 @@ $("#panel").addEventListener("mouseover", (e) => {
   if (it && it.dataset.id !== estado.hover) { estado.hover = it.dataset.id; pulsar(+it.dataset.id); }
 });
 
+/* ───────── Checo habla ───────── */
+function tipsDeCheco() {
+  const cuenta = (campo) => {
+    const c = {}; estado.negocios.forEach((n) => { if (n[campo]) c[n[campo]] = (c[n[campo]] || 0) + 1; });
+    return Object.entries(c).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+  };
+  const [cat1, ncat] = cuenta("categoria"), [mun1, nmun] = cuenta("municipio");
+  const semi = estado.negocios.filter((n) => n.tipo_establecimiento === "Semifijo").length;
+  return [
+    `¡Hola! Soy Checo 👋 Tócame cuando quieras un tip.`,
+    `Hay ${ncat.toLocaleString("es-MX")} negocios de ${cat1} en el mapa 🥑`,
+    `${mun1} es donde hay más negocios: ${nmun.toLocaleString("es-MX")} 📍`,
+    `${semi} negocios son semifijos: ¡puestos de verdad! 🏪`,
+    `Toca 🎲 Sorpréndeme y te llevo a un negocio al azar.`,
+    `¿Te atendieron volando 🚀 o a paso de tortuga 🐢? Califica la rapidez.`,
+    `Si una opinión te parece inventada, vota 👎 poco creíble.`,
+    `Los dueños tienen derecho de réplica: también pueden responder 💬`,
+    `Los calificadores más creíbles suben al ranking ⭐`,
+  ];
+}
+let tipN = 0, tipTimer = null;
+function hablarCheco(primera = false) {
+  const g = $("#globo"), img = document.querySelector(".checo-btn .checo");
+  if (!g) return;
+  const tips = tipsDeCheco();
+  tipN = primera ? 0 : 1 + (tipN % (tips.length - 1));
+  g.textContent = tips[tipN];
+  g.classList.remove("ver"); void g.offsetWidth; g.classList.add("ver");
+  if (img) { img.classList.remove("brinco"); void img.offsetWidth; img.classList.add("brinco"); }
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => g.classList.remove("ver"), 5500);
+}
+
 /* ───────── tiempo real ───────── */
 sb.channel("cambios")
   .on("postgres_changes", { event: "*", schema: "public", table: "calificaciones" }, async (p) => {
@@ -641,4 +675,5 @@ sb.auth.onAuthStateChange((_ev, sesion) => {
   estado.vecinos = count || 0;
   await cargarNegocios();
   pintarInicio();
+  setTimeout(() => hablarCheco(true), 1800);
 })();
