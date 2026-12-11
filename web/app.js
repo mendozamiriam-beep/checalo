@@ -19,7 +19,7 @@ const cat = (k) => CATS[k] || CATS["Otro servicio"];
 
 const estado = {
   negocios: [], porId: new Map(), filtro: "", categoria: null,
-  sesion: null, perfil: null, abierto: null, eligiendoUbicacion: null,
+  sesion: null, perfil: null, abierto: null, eligiendoUbicacion: null, vecinos: 0, contadoresListos: false,
 };
 
 /* ───────── utilidades ───────── */
@@ -48,7 +48,7 @@ let pinTemporal = null;
 function icono(n) {
   const k = cat(n.categoria);
   const mio = yo() && n.dueno_id === yo() ? " mio" : "";
-  return L.divIcon({ className: "", html: `<div class="pin${mio}" style="--c:${k.c}"><span>${k.e}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
+  return L.divIcon({ className: "", html: `<div class="pin${mio}" style="--c:${k.c};--d:${(Math.random() * 0.7).toFixed(2)}s"><span>${k.e}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
 }
 
 function visibles() {
@@ -143,7 +143,7 @@ $("#cuenta").addEventListener("click", async (e) => {
 function dialogoCuenta(modo, rol = "calificador") {
   const crear = modo === "crear";
   abrirDialogo(`
-    <h2 style="margin:0 0 6px;color:var(--rosa)">${crear ? "Crea tu cuenta" : "Entra a Chécalo"}</h2>
+    <div class="hero"><img class="checo chico" src="checo.svg" alt=""><h2>${crear ? "Crea tu cuenta" : "Entra a Chécalo"}</h2></div>
     <form class="form" id="f-cuenta">
       ${crear ? `
         <div class="roles" style="margin:4px 0">
@@ -183,10 +183,19 @@ function pintarInicio() {
     .sort((a, b) => (b.num_calificaciones - a.num_calificaciones) || ((b.calidad_prom || 0) - (a.calidad_prom || 0)))
     .slice(0, 60);
   const mios = p?.rol === "dueno" ? estado.negocios.filter((n) => n.dueno_id === yo()) : [];
+  const totalCalif = estado.negocios.reduce((s, n) => s + (n.num_calificaciones || 0), 0);
   $("#panel-cuerpo").innerHTML = `
-    <div class="hola">
-      <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¿Qué tal el puesto de la esquina?"}</h2>
-      <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> es cada puesto, barbería o estética. Los dueños responden y los calificadores ganan reputación.</p>
+    <div class="hero entrar">
+      <img class="checo" src="checo.svg" alt="Checo, la lupa de Chécalo">
+      <div>
+        <h2>${p ? `¡Qué onda, ${esc(p.nombre)}!` : "¡Chécalo antes de ir!"}</h2>
+        <p>Califica <b>qué tan bueno</b> y <b>qué tan rápido</b> es cada puesto, barbería o estética. Los dueños responden y los calificadores ganan reputación.</p>
+      </div>
+    </div>
+    <div class="contadores entrar">
+      <div><b data-cuenta="${estado.negocios.length}">0</b><small>negocios</small></div>
+      <div><b data-cuenta="${totalCalif}">0</b><small>calificaciones</small></div>
+      <div><b data-cuenta="${estado.vecinos}">0</b><small>vecinos</small></div>
     </div>
     ${!p ? `
       <div class="roles">
@@ -200,6 +209,42 @@ function pintarInicio() {
     ${p?.rol === "calificador" ? `<button class="btn rosa" data-acc="mi-rep">⭐ Ver mi reputación</button>` : ""}
     <h3 class="seccion">📍 ${estado.filtro || estado.categoria ? "Resultados" : "Negocios en el mapa"} <small style="color:var(--gris);font-weight:400">(${visibles().length})</small></h3>
     <ul class="lista">${lista.map(itemHtml).join("") || `<li class="vacio">No encontré negocios con ese filtro.</li>`}</ul>`;
+  animarContadores();
+}
+function animarContadores() {
+  const els = [...document.querySelectorAll("[data-cuenta]")];
+  const fmt = (v) => Math.round(v).toLocaleString("es-MX");
+  if (estado.contadoresListos || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    els.forEach((el) => (el.textContent = fmt(+el.dataset.cuenta))); return;
+  }
+  estado.contadoresListos = true;
+  const t0 = performance.now(), dur = 1100;
+  const paso = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    els.forEach((el) => (el.textContent = fmt(+el.dataset.cuenta * e)));
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+function confeti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colores = ["#E4007C", "#FFC300", "#00A6A6", "#FF6B00", "#7B2CBF", "#2BA84A"];
+  const c = document.createElement("div"); c.className = "confeti";
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement("i");
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.background = colores[i % colores.length];
+    s.style.setProperty("--x", (Math.random() * 200 - 100) + "px");
+    s.style.setProperty("--t", (1.2 + Math.random() * 1.2) + "s");
+    s.style.animationDelay = Math.random() * 0.3 + "s";
+    c.appendChild(s);
+  }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
+}
+function pulsar(id) {
+  const el = marcadores.get(id)?.getElement()?.querySelector(".pin");
+  if (!el) return;
+  el.classList.remove("pulso"); void el.offsetWidth; el.classList.add("pulso");
 }
 function itemHtml(n) {
   const k = cat(n.categoria);
@@ -255,7 +300,7 @@ async function abrirFicha(id) {
       <div class="barra-n"><i style="width:${(v || 0) * 20}%;background:${color}"></i></div></div>`;
   $("#panel-cuerpo").innerHTML = `
     <button class="btn fantasma chico" data-acc="volver" style="color:var(--rosa);margin-bottom:10px">← Volver</button>
-    <div class="ficha-top" style="--c:${k.c}">
+    <div class="ficha-top entrar" style="--c:${k.c}">
       <h2>${k.e} ${esc(n.nombre)}</h2>
       <div class="meta">${esc(n.categoria)}${n.mercado ? " · " + esc(n.mercado) : ""}</div>
       <span class="pildora">${n.num_calificaciones} calificaci${n.num_calificaciones === 1 ? "ón" : "ones"}</span>
@@ -354,7 +399,7 @@ async function dialogoCalificar(id) {
     if (foto) fila.foto_path = foto;
     const { error } = await sb.from("calificaciones").upsert(fila, { onConflict: "negocio_id,autor_id" });
     if (error) return toast("No se pudo guardar: " + error.message);
-    cerrarDialogo(); toast("¡Gracias! Tu calificación ya se ve en el mapa");
+    cerrarDialogo(); confeti(); toast("¡Gracias! Tu calificación ya se ve en el mapa");
     await refrescarNegocio(id); abrirFicha(id);
   };
 }
@@ -409,7 +454,7 @@ function dialogoNegocio(n = null, coords = null) {
     else res = await sb.from("negocios").insert({ ...fila, dueno_id: yo(), fuente: "registro" }).select("id").single();
     if (res.error) return toast("No se pudo guardar: " + res.error.message);
     if (pinTemporal) { pinTemporal.remove(); pinTemporal = null; }
-    cerrarDialogo(); toast(n?.id ? "Cambios guardados" : "¡Tu negocio ya está en el mapa!");
+    cerrarDialogo(); if (!n?.id) confeti(); toast(n?.id ? "Cambios guardados" : "¡Tu negocio ya está en el mapa!");
     await refrescarNegocio(res.data.id); pintarChips(); pintarMapa(); abrirFicha(res.data.id);
     mapa.setView([fila.lat, fila.lon], 17);
   };
@@ -488,6 +533,7 @@ sb.channel("cambios")
     await refrescarNegocio(id);
     const n = estado.porId.get(id);
     if (p.eventType === "INSERT" && n && n.dueno_id && n.dueno_id === yo()) toast(`🔔 ¡Nueva calificación para ${n.nombre}!`);
+    pulsar(id);
     if (estado.abierto === id) abrirFicha(id); else if (!estado.abierto) pintarInicio();
   })
   .on("postgres_changes", { event: "*", schema: "public", table: "replicas" }, () => { if (estado.abierto) abrirFicha(estado.abierto); })
@@ -503,6 +549,8 @@ sb.auth.onAuthStateChange((_ev, sesion) => {
   const { data } = await sb.auth.getSession();
   estado.sesion = data.session;
   await cargarPerfil();
+  const { count } = await sb.from("perfiles").select("id", { count: "exact", head: true });
+  estado.vecinos = count || 0;
   await cargarNegocios();
   pintarInicio();
 })();

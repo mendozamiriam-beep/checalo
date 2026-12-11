@@ -190,3 +190,65 @@ button { font: inherit; cursor: pointer; }
 }
 .toast.ver { transform: translateX(-50%) translateY(0); }
 .vacio { color: var(--gris); font-style: italic; }
+
+/* ───────── Animaciones y mascota ───────── */
+.barra { background: linear-gradient(90deg, var(--rosa), var(--naranja), var(--morado), var(--rosa)); background-size: 300% 100%; animation: degradado 14s linear infinite; }
+@keyframes degradado { to { background-position: 300% 0; } }
+
+.hero { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.hero h2 { margin: 0; font-size: 1.7rem; line-height: 1.05; color: var(--rosa); }
+.hero p { margin: 6px 0 0; color: var(--gris); }
+.checo { width: 96px; flex: none; animation: flotar 3s ease-in-out infinite; filter: drop-shadow(0 6px 8px rgba(228, 0, 124, .25)); }
+.checo.chico { width: 64px; }
+@keyframes flotar { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+
+.contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 14px; }
+.contadores div { border-radius: 16px; padding: 10px 6px; text-align: center; color: #fff; }
+.contadores div:nth-child(1) { background: linear-gradient(135deg, var(--turquesa), #007C89); }
+.contadores div:nth-child(2) { background: linear-gradient(135deg, var(--rosa), var(--naranja)); }
+.contadores div:nth-child(3) { background: linear-gradient(135deg, var(--morado), var(--rosa)); }
+.contadores b { display: block; font-family: "Baloo 2"; font-size: 1.6rem; line-height: 1.1; }
+.contadores small { font-weight: 700; opacity: .95; }
+
+.entrar { animation: subir .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+.lista .item { animation: subir .35s ease both; }
+.lista .item:nth-child(1) { animation-delay: .02s; } .lista .item:nth-child(2) { animation-delay: .05s; }
+.lista .item:nth-child(3) { animation-delay: .08s; } .lista .item:nth-child(4) { animation-delay: .11s; }
+.lista .item:nth-child(5) { animation-delay: .14s; } .lista .item:nth-child(n+6) { animation-delay: .17s; }
+@keyframes subir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.item { transition: transform .15s ease, background .15s; }
+.item:hover { transform: translateX(4px); }
+.item:hover .bola { animation: saltito .4s ease; }
+@keyframes saltito { 50% { transform: scale(1.2) rotate(-8deg); } }
+
+.rol-card { transition: transform .15s ease, box-shadow .15s; }
+.rol-card:hover { transform: translateY(-3px) scale(1.02); box-shadow: var(--sombra); }
+
+.pin { animation: caer .5s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: var(--d, 0s); }
+@keyframes caer { from { opacity: 0; transform: translateY(-24px) rotate(-45deg); } to { opacity: 1; transform: rotate(-45deg); } }
+.pin.pulso { animation: pulso 1s ease-in-out 4; }
+@keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 195, 0, .9); transform: rotate(-45deg) scale(1); } 50% { box-shadow: 0 0 0 14px rgba(255, 195, 0, 0); transform: rotate(-45deg) scale(1.35); } }
+
+.selector-estrellas button { transition: transform .12s ease; }
+.selector-estrellas button:hover { transform: scale(1.2); }
+.selector-estrellas button.on { animation: pop .3s ease; }
+@keyframes pop { 50% { transform: scale(1.45) rotate(12deg); } }
+
+.medidor .barra-n i { animation: llenar .9s cubic-bezier(.2, .9, .3, 1) both; transform-origin: left; }
+@keyframes llenar { from { transform: scaleX(0); } }
+
+.toast.ver { animation: rebote .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes rebote { from { transform: translateX(-50%) translateY(120px); } }
+
+.cargando { display: grid; place-items: center; gap: 8px; padding: 40px 0; color: var(--rosa); font-weight: 800; font-family: "Baloo 2"; font-size: 1.2rem; }
+
+.confeti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2000; }
+.confeti i { position: absolute; top: -12px; width: 10px; height: 14px; border-radius: 3px; animation: confeti var(--t, 1.8s) ease-in forwards; }
+@keyframes confeti { to { transform: translate(var(--x, 0), 105vh) rotate(720deg); opacity: .8; } }
+
+.dlg[open] { animation: subir .3s cubic-bezier(.2, .9, .3, 1.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
